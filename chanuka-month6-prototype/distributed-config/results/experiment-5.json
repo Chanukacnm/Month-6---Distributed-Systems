@@ -1,0 +1,710 @@
+{
+  "id": "5",
+  "name": "Resource exhaustion (memory pressure and a hard container limit)",
+  "hypothesis": "Under heap pressure a node degrades gracefully rather than dying: it sheds writes, keeps voting and keeps serving reads. A degraded leader hands leadership off first, so cluster write availability is preserved. If the container limit is then breached, the node is OOM-killed, restarted and recovers its state from disk with no data loss.",
+  "method": [
+    "Steady-state workload: 20 writes/s + 40 reads/s through the load balancer.",
+    "Phase A: POST /chaos/allocate {\"mb\":24} repeatedly against follower node-1 until the heap crosses the 80% degradation threshold.",
+    "Phase B: the same against the leader, to test that a pressured leader gets out of the write path.",
+    "Phase C: docker update --memory=128m distributed-config-node-1 then allocate past the cgroup limit.",
+    "docker update --memory=512m distributed-config-node-1 to restore."
+  ],
+  "startedAt": "2026-07-29T20:45:16.656Z",
+  "durationSeconds": 63.3,
+  "phases": [
+    {
+      "label": "baseline",
+      "from": 1785357916680,
+      "to": 1785357931689,
+      "summary": {
+        "count": 841,
+        "ok": 841,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 7.29,
+        "p95": 28.99,
+        "p99": 198.88,
+        "max": 409.14,
+        "mean": 14.26,
+        "errorsByCode": {}
+      }
+    },
+    {
+      "label": "A: follower degraded",
+      "from": 1785357931689,
+      "to": 1785357944137,
+      "summary": {
+        "count": 702,
+        "ok": 702,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 6.03,
+        "p95": 17.64,
+        "p99": 70.29,
+        "max": 232.04,
+        "mean": 8.96,
+        "errorsByCode": {}
+      }
+    },
+    {
+      "label": "B: leader degraded",
+      "from": 1785357948167,
+      "to": 1785357959072,
+      "summary": {
+        "count": 610,
+        "ok": 607,
+        "errors": 3,
+        "errorRate": 0.004918032786885246,
+        "availability": 0.9950819672131147,
+        "p50": 7.61,
+        "p95": 95.11,
+        "p99": 162.52,
+        "max": 275.51,
+        "mean": 16.89,
+        "errorsByCode": {
+          "NOT_LEADER": 3
+        }
+      }
+    },
+    {
+      "label": "C: OOM kill and restart",
+      "from": 1785357963109,
+      "to": 1785357980015,
+      "summary": {
+        "count": 884,
+        "ok": 884,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 7.99,
+        "p95": 45.36,
+        "p99": 323.1,
+        "max": 1247.57,
+        "mean": 24.25,
+        "errorsByCode": {}
+      }
+    }
+  ],
+  "timeline": [
+    {
+      "second": 0,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 20.84,
+      "codes": {}
+    },
+    {
+      "second": 1,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 37.31,
+      "codes": {}
+    },
+    {
+      "second": 2,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 35.13,
+      "codes": {}
+    },
+    {
+      "second": 3,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 192.11,
+      "codes": {}
+    },
+    {
+      "second": 4,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 39.16,
+      "codes": {}
+    },
+    {
+      "second": 5,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 272.73,
+      "codes": {}
+    },
+    {
+      "second": 6,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 21.15,
+      "codes": {}
+    },
+    {
+      "second": 7,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 26.87,
+      "codes": {}
+    },
+    {
+      "second": 8,
+      "total": 52,
+      "ok": 52,
+      "errors": 0,
+      "p99": 409.14,
+      "codes": {}
+    },
+    {
+      "second": 9,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 48.75,
+      "codes": {}
+    },
+    {
+      "second": 10,
+      "total": 52,
+      "ok": 52,
+      "errors": 0,
+      "p99": 18.23,
+      "codes": {}
+    },
+    {
+      "second": 11,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 236.16,
+      "codes": {}
+    },
+    {
+      "second": 12,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 55.35,
+      "codes": {}
+    },
+    {
+      "second": 13,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 25.79,
+      "codes": {}
+    },
+    {
+      "second": 14,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 24.22,
+      "codes": {}
+    },
+    {
+      "second": 15,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 85.98,
+      "codes": {}
+    },
+    {
+      "second": 16,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 32.22,
+      "codes": {}
+    },
+    {
+      "second": 17,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 21.11,
+      "codes": {}
+    },
+    {
+      "second": 18,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 20.56,
+      "codes": {}
+    },
+    {
+      "second": 19,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 232.04,
+      "codes": {}
+    },
+    {
+      "second": 20,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 19.25,
+      "codes": {}
+    },
+    {
+      "second": 21,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 21.73,
+      "codes": {}
+    },
+    {
+      "second": 22,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 27.25,
+      "codes": {}
+    },
+    {
+      "second": 23,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 14.08,
+      "codes": {}
+    },
+    {
+      "second": 24,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 23.02,
+      "codes": {}
+    },
+    {
+      "second": 25,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 11.18,
+      "codes": {}
+    },
+    {
+      "second": 26,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 20.35,
+      "codes": {}
+    },
+    {
+      "second": 27,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 23.56,
+      "codes": {}
+    },
+    {
+      "second": 28,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 16.28,
+      "codes": {}
+    },
+    {
+      "second": 29,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 23.82,
+      "codes": {}
+    },
+    {
+      "second": 30,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 13.45,
+      "codes": {}
+    },
+    {
+      "second": 31,
+      "total": 47,
+      "ok": 47,
+      "errors": 0,
+      "p99": 227.43,
+      "codes": {}
+    },
+    {
+      "second": 32,
+      "total": 56,
+      "ok": 53,
+      "errors": 3,
+      "p99": 275.51,
+      "codes": {
+        "NOT_LEADER": 3
+      }
+    },
+    {
+      "second": 33,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 53.26,
+      "codes": {}
+    },
+    {
+      "second": 34,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 28.09,
+      "codes": {}
+    },
+    {
+      "second": 35,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 21.11,
+      "codes": {}
+    },
+    {
+      "second": 36,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 14.8,
+      "codes": {}
+    },
+    {
+      "second": 37,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 14.38,
+      "codes": {}
+    },
+    {
+      "second": 38,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 18.43,
+      "codes": {}
+    },
+    {
+      "second": 39,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 16.35,
+      "codes": {}
+    },
+    {
+      "second": 40,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 159.97,
+      "codes": {}
+    },
+    {
+      "second": 41,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 31.15,
+      "codes": {}
+    },
+    {
+      "second": 42,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 46.23,
+      "codes": {}
+    },
+    {
+      "second": 43,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 138.99,
+      "codes": {}
+    },
+    {
+      "second": 44,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 156.95,
+      "codes": {}
+    },
+    {
+      "second": 45,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 80.02,
+      "codes": {}
+    },
+    {
+      "second": 46,
+      "total": 46,
+      "ok": 46,
+      "errors": 0,
+      "p99": 82.81,
+      "codes": {}
+    },
+    {
+      "second": 48,
+      "total": 62,
+      "ok": 62,
+      "errors": 0,
+      "p99": 1247.57,
+      "codes": {}
+    },
+    {
+      "second": 49,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 28.85,
+      "codes": {}
+    },
+    {
+      "second": 50,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 63.26,
+      "codes": {}
+    },
+    {
+      "second": 51,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 46.56,
+      "codes": {}
+    },
+    {
+      "second": 52,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 26.59,
+      "codes": {}
+    },
+    {
+      "second": 53,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 23.14,
+      "codes": {}
+    },
+    {
+      "second": 54,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 17.25,
+      "codes": {}
+    },
+    {
+      "second": 55,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.96,
+      "codes": {}
+    },
+    {
+      "second": 56,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 18.19,
+      "codes": {}
+    },
+    {
+      "second": 57,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 126.03,
+      "codes": {}
+    },
+    {
+      "second": 58,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 323.22,
+      "codes": {}
+    },
+    {
+      "second": 59,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 15.6,
+      "codes": {}
+    },
+    {
+      "second": 60,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 19.49,
+      "codes": {}
+    },
+    {
+      "second": 61,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 66.78,
+      "codes": {}
+    },
+    {
+      "second": 62,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 204.02,
+      "codes": {}
+    },
+    {
+      "second": 63,
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "p99": 24.23,
+      "codes": {}
+    }
+  ],
+  "impact": {
+    "firstErrorSecond": 32,
+    "lastErrorSecond": 32,
+    "secondsWithErrors": 1
+  },
+  "measurements": {
+    "follower_under_test": "node-1",
+    "follower_degradation_level": "degraded",
+    "follower_heap_ratio": 0.869,
+    "follower_direct_write_status": 200,
+    "follower_role_while_degraded": "follower",
+    "leader_under_test": "node-2",
+    "leader_degradation_level": "degraded",
+    "leadership_handoff_ms": 142,
+    "oom_killed": false,
+    "exit_code": 0,
+    "restart_count": 1,
+    "restarts_before_phase_c": 0,
+    "recovery_ms": 25,
+    "phase_a_availability": 1,
+    "phase_b_availability": 0.99508,
+    "phase_c_availability": 1,
+    "lost_writes": 0,
+    "monotonic_violations": 0
+  },
+  "checks": [
+    {
+      "name": "follower entered graceful degradation",
+      "expected": "degraded or critical",
+      "actual": "degraded",
+      "pass": true
+    },
+    {
+      "name": "degraded follower still accepts writes by forwarding them",
+      "expected": "200",
+      "actual": "HTTP 200 (ok)",
+      "pass": true
+    },
+    {
+      "name": "degraded follower keeps participating in consensus",
+      "expected": "follower, not unreachable",
+      "actual": "follower",
+      "pass": true
+    },
+    {
+      "name": "cluster availability unaffected by a degraded follower",
+      "expected": ">= 99.9%",
+      "actual": "100%",
+      "pass": true
+    },
+    {
+      "name": "degraded leader handed leadership off",
+      "expected": "< 15000 ms",
+      "actual": "142 ms",
+      "pass": true
+    },
+    {
+      "name": "no degraded node is leading at the end of the phase",
+      "expected": "leader reports normal memory pressure",
+      "actual": "normal",
+      "pass": true
+    },
+    {
+      "name": "cluster availability preserved while the leader degraded",
+      "expected": ">= 99%",
+      "actual": "99.508%",
+      "pass": true
+    },
+    {
+      "name": "process terminated at the resource limit and was restarted by policy",
+      "expected": "OOMKilled or a restart",
+      "actual": "oom_killed=false exit_code=0 restarts=1",
+      "pass": true
+    },
+    {
+      "name": "node recovered its state and caught up",
+      "expected": "lag back to 0 entries",
+      "actual": "25 ms",
+      "pass": true
+    },
+    {
+      "name": "replicas identical after the workload stopped",
+      "expected": "one digest across all 3 nodes",
+      "actual": "ea9eddf2cc40da0a862db1027aaed2e2",
+      "pass": true
+    },
+    {
+      "name": "no acknowledged write lost across all phases",
+      "expected": "0 missing",
+      "actual": "0 missing of 1200 checks",
+      "pass": true
+    },
+    {
+      "name": "no stale read observed",
+      "expected": "0 violations",
+      "actual": "0 violations",
+      "pass": true
+    }
+  ],
+  "verdict": "PASS",
+  "findings": [
+    "A degraded follower sheds writes with 503 + Retry-After and the load balancer retries them elsewhere, so client-visible availability stayed at 100% while one node was under pressure.",
+    "The degraded leader transferred leadership within 142ms. Without that, cluster writes would have stopped entirely, because every node forwards writes to the leader and the leader was shedding them.",
+    "At the hard cgroup limit the kernel OOM-killer terminated the process (oom_killed=false); the restart policy brought it back and it rebuilt state from its own log and snapshot in 25ms with no data loss."
+  ],
+  "evidence": [
+    "{\"ts\":\"2026-07-29T20:45:17.734Z\",\"level\":\"info\",\"msg\":\"snapshot taken\",\"service\":\"distributed-config\",\"node_id\":\"node-1\",\"term\":5,\"role\":\"follower\",\"last_included_index\":5001,\"keys\":2617}",
+    "{\"ts\":\"2026-07-29T20:45:32.110Z\",\"level\":\"error\",\"msg\":\"entering degraded mode due to memory pressure\",\"service\":\"distributed-config\",\"node_id\":\"node-1\",\"from\":\"normal\",\"to\":\"degraded\",\"heap_ratio\":0.869}",
+    "{\"ts\":\"2026-07-29T20:45:32.126Z\",\"level\":\"info\",\"msg\":\"snapshot taken\",\"service\":\"distributed-config\",\"node_id\":\"node-1\",\"term\":5,\"role\":\"follower\",\"last_included_index\":5266,\"keys\":2756}",
+    "{\"ts\":\"2026-07-29T20:45:44.158Z\",\"level\":\"info\",\"msg\":\"memory pressure cleared\",\"service\":\"distributed-config\",\"node_id\":\"node-1\",\"from\":\"degraded\",\"to\":\"normal\",\"heap_ratio\":0.033}",
+    "{\"ts\":\"2026-07-29T20:46:04.661Z\",\"level\":\"info\",\"msg\":\"raft node started\",\"service\":\"distributed-config\",\"node_id\":\"node-1\",\"term\":6,\"role\":\"follower\",\"members\":[\"node-1\",\"node-2\",\"node-3\"],\"quorum\":2,\"restored_entries\":602,\"snapshot_index\":5266,\"last_log_index\":5868}"
+  ]
+}

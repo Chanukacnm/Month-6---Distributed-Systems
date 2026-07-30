@@ -1,0 +1,322 @@
+# =============================================================================
+# distributed-config on Kubernetes — REFERENCE MANIFEST
+#
+# STATUS: reviewed but NOT TESTED. No Kubernetes cluster was available in the
+# environment where this project was built, so unlike every other artefact in
+# this repository this file carries no measured evidence. Read it before you
+# apply it, and verify the cluster with `node scripts/verify-data.ts` (or the
+# /status checks below) once it is up.
+#
+#   kubectl create namespace distributed-config
+#   kubectl -n distributed-config apply -f statefulset.yaml
+#   kubectl -n distributed-config rollout status statefulset/distributed-config
+#
+# BEFORE APPLYING, set:
+#   - .spec.template.spec.containers[0].image  -> your registry
+#   - storageClassName in volumeClaimTemplates -> a class that is durable and
+#     does NOT allow the volume to be reattached to a different pod identity
+#
+# Why a StatefulSet and not a Deployment: Raft needs a stable network identity
+# and one durable volume per member. A pod that comes back under a different
+# name is a different member as far as the cluster is concerned.
+# =============================================================================
+
+---
+# -----------------------------------------------------------------------------
+# Headless Service — peer discovery.
+#
+# Gives every pod a stable DNS name:
+#   distributed-config-0.distributed-config.<namespace>.svc.cluster.local
+#
+# publishNotReadyAddresses: true is REQUIRED and easy to miss. Readiness here
+# depends on a leader existing, and a leader needs a quorum, and a quorum needs
+# the members to resolve each other. Without this flag the pods cannot find each
+# other until they are ready, and they cannot become ready until they find each
+# other — the cluster never forms.
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: Service
+metadata:
+  name: distributed-config
+  labels:
+    app.kubernetes.io/name: distributed-config
+    app.kubernetes.io/component: peer-discovery
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: distributed-config
+  ports:
+    - name: raft
+      port: 9080
+      targetPort: raft
+      protocol: TCP
+    - name: client
+      port: 8080
+      targetPort: client
+      protocol: TCP
+
+---
+# -----------------------------------------------------------------------------
+# Client Service — what applications talk to.
+#
+# Any member accepts any request and forwards writes to the leader internally,
+# so plain round-robin is correct and no leader awareness is needed here.
+#
+# This Service routes only to READY pods, which is the behaviour we want for
+# clients: a member with no known leader is excluded automatically. That is the
+# active health checking the bundled nginx configuration has to work around
+# (see chanuka-month6-chaos.md, Findings 2 and 3).
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: Service
+metadata:
+  name: distributed-config-client
+  labels:
+    app.kubernetes.io/name: distributed-config
+    app.kubernetes.io/component: client-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: distributed-config
+  ports:
+    - name: client
+      port: 8080
+      targetPort: client
+      protocol: TCP
+
+---
+# -----------------------------------------------------------------------------
+# PodDisruptionBudget — stops a voluntary disruption (node drain, cluster
+# upgrade) taking two of three members at once, which would lose quorum.
+# -----------------------------------------------------------------------------
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: distributed-config
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: distributed-config
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: distributed-config
+  labels:
+    app.kubernetes.io/name: distributed-config
+spec:
+  serviceName: distributed-config
+  replicas: 3
+  # Parallel, not OrderedReady. OrderedReady waits for pod 0 to become ready
+  # before starting pod 1 — but pod 0 cannot become ready until a quorum exists,
+  # and a quorum needs pods 1 and 2. OrderedReady deadlocks on first install.
+  podManagementPolicy: Parallel
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      partition: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: distributed-config
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: distributed-config
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics
+    spec:
+      # 30s is ample for the SIGTERM hook, which transfers leadership (~150ms),
+      # drains client connections, then fsyncs. Too short and a rolling update
+      # degenerates into an election per pod.
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      affinity:
+        podAntiAffinity:
+          # Hard, not preferred: two members on one Kubernetes node means a
+          # single node failure costs two of three members, i.e. quorum.
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: distributed-config
+              topologyKey: kubernetes.io/hostname
+      # Spread across zones as well, where the cluster has more than one.
+      # Change whenUnsatisfiable to DoNotSchedule once you have >= 3 zones and
+      # want zone spreading enforced rather than preferred.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: distributed-config
+      containers:
+        - name: node
+          image: REPLACE_ME/distributed-config-node:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: client
+              containerPort: 8080
+              protocol: TCP
+            - name: raft
+              containerPort: 9080
+              protocol: TCP
+          env:
+            # POD_NAME must be declared before anything that interpolates it.
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+
+            # The pod name IS the Raft node id: stable across restarts, unique,
+            # and already what DNS resolves.
+            - name: NODE_ID
+              value: $(POD_NAME)
+            - name: NODE_ADVERTISE
+              value: $(POD_NAME).distributed-config.$(POD_NAMESPACE).svc.cluster.local:9080
+
+            # Static membership — this build does not implement Raft joint
+            # consensus. Changing replicas requires updating this list and
+            # rolling every pod; see the runbook, section 7.1.
+            - name: CLUSTER_PEERS
+              value: >-
+                distributed-config-0=distributed-config-0.distributed-config.$(POD_NAMESPACE).svc.cluster.local:9080,
+                distributed-config-1=distributed-config-1.distributed-config.$(POD_NAMESPACE).svc.cluster.local:9080,
+                distributed-config-2=distributed-config-2.distributed-config.$(POD_NAMESPACE).svc.cluster.local:9080
+
+            # CLUSTER_API_PEERS is intentionally unset: every pod publishes 8080,
+            # so each node correctly derives its peers' client addresses from the
+            # peer host plus its own client port. Set it explicitly only if
+            # members ever use different client ports.
+
+            - name: API_PORT
+              value: "8080"
+            - name: PEER_PORT
+              value: "9080"
+            - name: DATA_DIR
+              value: /data
+            - name: LOG_LEVEL
+              value: info
+
+            # NOT OPTIONAL. The /chaos/* endpoints can partition a live cluster
+            # and allocate memory until the process dies.
+            - name: CHAOS_ENABLED
+              value: "false"
+
+            - name: RAFT_FSYNC
+              value: "true"
+            - name: HEARTBEAT_INTERVAL_MS
+              value: "150"
+            # Widen these if inter-pod p99 RTT is high (cross-zone, noisy
+            # network). Keep electionTimeoutMin >= 3x heartbeat and
+            # rpcTimeout < electionTimeoutMin — the node validates this at boot
+            # and refuses to start rather than run unstably.
+            - name: ELECTION_TIMEOUT_MIN_MS
+              value: "800"
+            - name: ELECTION_TIMEOUT_MAX_MS
+              value: "1600"
+            - name: RPC_TIMEOUT_MS
+              value: "400"
+            - name: CHECK_QUORUM_TIMEOUT_MS
+              value: "1600"
+            - name: PRE_VOTE
+              value: "true"
+
+            # Keep the V8 heap cap at roughly 60-70% of the memory limit: the
+            # runtime needs headroom outside the heap, and exceeding the cgroup
+            # limit means an OOM kill instead of the graceful degradation path.
+            - name: NODE_OPTIONS
+              value: --max-old-space-size=320
+            # fsync and DNS resolution share the libuv threadpool; 4 is too few
+            # when a peer is unreachable.
+            - name: UV_THREADPOOL_SIZE
+              value: "16"
+
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              # Consensus is latency-sensitive, not throughput-sensitive. A CPU
+              # limit low enough to throttle the event loop causes missed
+              # heartbeats, which look exactly like a dead leader.
+              cpu: "1"
+              memory: 512Mi
+
+          # Liveness: process responsive. Deliberately does NOT depend on
+          # quorum — restarting a member stuck in a minority partition cannot
+          # restore quorum, so the kubelet must not be told to try.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: client
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          # Readiness: can serve traffic. Returns 503 while no leader is known,
+          # so the client Service stops routing here during an election.
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: client
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+
+          # Startup: recovery replays the log, which is bounded by how much has
+          # accumulated since the last snapshot. Generous so a slow recovery is
+          # not mistaken for a hang.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: client
+            periodSeconds: 3
+            failureThreshold: 40
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            # The service writes only to /data. Enable this after confirming it
+            # in your environment — Node may want a writable /tmp under some
+            # configurations, in which case add an emptyDir mount for it.
+            readOnlyRootFilesystem: false
+
+          volumeMounts:
+            - name: data
+              mountPath: /data
+
+  # One PersistentVolumeClaim per pod, created and retained per identity.
+  #
+  # /data/meta.json is this member's term and vote history. NEVER share a volume
+  # between members and never clone one: two members with the same vote history
+  # can double-vote in the same term, which is the one way to genuinely break
+  # the consensus safety guarantee.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app.kubernetes.io/name: distributed-config
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        # REPLACE with a durable class. Avoid anything ephemeral or
+        # node-local-without-pinning.
+        storageClassName: standard
+        resources:
+          requests:
+            storage: 10Gi

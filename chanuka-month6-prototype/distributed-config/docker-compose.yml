@@ -1,0 +1,188 @@
+# =============================================================================
+# 3-node distributed-config cluster + load balancer + observability stack.
+#
+#   quorum        = 2 of 3, so the cluster survives any single node failure
+#   client port   = 8080 in-container (published 8081-8083 per node)
+#   raft port     = 9080 in-container, never published: consensus stays internal
+#   load balancer = http://localhost:8080 (nginx, retries 421/503 elsewhere)
+#
+#   docker compose up -d --build
+#   curl -X PUT localhost:8080/config/feature/flag -d '{"value":"on"}'
+#   curl localhost:8080/status | jq
+# =============================================================================
+
+name: distributed-config
+
+x-node-common: &node-common
+  build:
+    context: ./node
+    dockerfile: Dockerfile
+  restart: unless-stopped
+  networks: [config-net]
+  environment: &node-env
+    CLUSTER_PEERS: node-1=node-1:9080,node-2=node-2:9080,node-3=node-3:9080
+    API_PORT: '8080'
+    PEER_PORT: '9080'
+    DATA_DIR: /data
+    LOG_LEVEL: info
+    CHAOS_ENABLED: 'true'
+    # Failure detection budget: a dead leader is noticed within
+    # ELECTION_TIMEOUT_MAX_MS and replaced about one RTT later.
+    HEARTBEAT_INTERVAL_MS: '150'
+    ELECTION_TIMEOUT_MIN_MS: '800'
+    ELECTION_TIMEOUT_MAX_MS: '1600'
+    RPC_TIMEOUT_MS: '400'
+    CHECK_QUORUM_TIMEOUT_MS: '1600'
+    PRE_VOTE: 'true'
+    RAFT_FSYNC: 'true'
+    # Bounded heap so the resource-exhaustion experiment is reproducible and the
+    # degradation path is reachable before the kernel OOM-killer intervenes.
+    # --expose-gc exists purely so the chaos harness can release its memory
+    # ballast deterministically (POST /chaos/allocate {"release":true}). Drop it
+    # along with CHAOS_ENABLED in any real deployment.
+    NODE_OPTIONS: --max-old-space-size=256 --expose-gc
+    # libuv threadpool sizing. fsync and DNS resolution share this pool, so at
+    # the default of 4 a burst of connect/resolve attempts against a dead peer
+    # can queue behind - or ahead of - the log fsync a write is waiting on.
+    # Raised as a precaution; the chaos results record both the client-side and
+    # the service-side p99 so the two can be told apart if it ever matters.
+    UV_THREADPOOL_SIZE: ${UV_THREADPOOL_SIZE:-16}
+    BREAKER_ENABLED: ${BREAKER_ENABLED:-true}
+  # Headroom over the heap cap for the RSS the runtime needs outside V8.
+  mem_limit: 512m
+  memswap_limit: 512m
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+    interval: 5s
+    timeout: 3s
+    retries: 3
+    start_period: 5s
+  logging:
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: '3'
+
+services:
+  node-1:
+    <<: *node-common
+    container_name: distributed-config-node-1
+    hostname: node-1
+    environment:
+      <<: *node-env
+      NODE_ID: node-1
+      NODE_ADVERTISE: node-1:9080
+    ports:
+      - '8081:8080'
+    volumes:
+      - node1-data:/data
+
+  node-2:
+    <<: *node-common
+    container_name: distributed-config-node-2
+    hostname: node-2
+    environment:
+      <<: *node-env
+      NODE_ID: node-2
+      NODE_ADVERTISE: node-2:9080
+    ports:
+      - '8082:8080'
+    volumes:
+      - node2-data:/data
+
+  node-3:
+    <<: *node-common
+    container_name: distributed-config-node-3
+    hostname: node-3
+    environment:
+      <<: *node-env
+      NODE_ID: node-3
+      NODE_ADVERTISE: node-3:9080
+    ports:
+      - '8083:8080'
+    volumes:
+      - node3-data:/data
+
+  # ---------------------------------------------------------------------------
+  # Load balancer. Any node accepts any request (writes are forwarded to the
+  # leader internally), so plain round-robin is correct. Retrying 421/503 on the
+  # next upstream hides a single failed node from clients entirely.
+  # ---------------------------------------------------------------------------
+  lb:
+    image: nginx:1.27-alpine
+    container_name: distributed-config-lb
+    restart: unless-stopped
+    networks: [config-net]
+    ports:
+      - '8080:80'
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      node-1:
+        condition: service_started
+      node-2:
+        condition: service_started
+      node-3:
+        condition: service_started
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '-', 'http://127.0.0.1/lb-health']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # ---------------------------------------------------------------------------
+  # Observability. 5s scrape interval so a sub-10s failover is visible in the
+  # time series rather than aliased away.
+  # ---------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: distributed-config-prometheus
+    restart: unless-stopped
+    networks: [config-net]
+    ports:
+      - '9090:9090'
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=6h
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: distributed-config-grafana
+    restart: unless-stopped
+    networks: [config-net]
+    ports:
+      - '3000:3000'
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+networks:
+  config-net:
+    name: config-net
+    driver: bridge
+
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:
+  prometheus-data:
+  grafana-data:

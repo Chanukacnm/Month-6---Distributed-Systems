@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------------------
+# Month 6 — Distributed Systems
+# ---------------------------------------------------------------------------
+
+# Dependencies
+node_modules/
+**/node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Secrets — never commit. Only .env.example templates are tracked.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+kubeconfig
+*.kubeconfig
+
+# ---------------------------------------------------------------------------
+# Raft node state. Each node's data directory is its IDENTITY: it holds the
+# term and vote history in meta.json. Committing it — or copying it between
+# nodes — lets two members double-vote in the same term, which is the one way
+# to actually break the consensus safety guarantee. Provision empty volumes and
+# let Raft replicate.
+# ---------------------------------------------------------------------------
+data/
+**/data/
+*.jsonl
+snapshot.json
+meta.json
+*.snap
+
+# ---------------------------------------------------------------------------
+# Chaos harness output.
+#
+# The structured evidence IS tracked — results/*.json and results/*.md are the
+# proof behind every number in the reports. Only the raw console transcripts are
+# ignored, because they are large, noisy and regenerable.
+# ---------------------------------------------------------------------------
+results/*.log
+backups/
+incident-*/
+
+# Test / coverage output
+coverage/
+.nyc_output/
+*.tsbuildinfo
+
+# Build output (this project has no build step, but tooling may create these)
+dist/
+build/
+out/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,630 @@
+{
+  "id": "1",
+  "name": "Leader node failure",
+  "hypothesis": "When the leader process is killed, the remaining majority detects the failure within one election timeout (<=1.6s), elects a new leader in under 10s, loses no acknowledged write, and never serves a stale read.",
+  "method": [
+    "Steady-state workload: 20 writes/s + 40 linearizable reads/s through the nginx load balancer.",
+    "docker stop -t 0 distributed-config-node-1   # SIGKILL-equivalent: no graceful stepdown",
+    "Poll /status on all three nodes every 100ms to timestamp detection and election.",
+    "docker start distributed-config-node-1   # observe rejoin and catch-up"
+  ],
+  "startedAt": "2026-07-29T20:58:53.700Z",
+  "durationSeconds": 52.3,
+  "phases": [
+    {
+      "label": "baseline",
+      "from": 1785358733738,
+      "to": 1785358748743,
+      "summary": {
+        "count": 843,
+        "ok": 843,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 8.11,
+        "p95": 17.02,
+        "p99": 23.6,
+        "max": 32.78,
+        "mean": 9.37,
+        "errorsByCode": {}
+      }
+    },
+    {
+      "label": "during failover",
+      "from": 1785358748743,
+      "to": 1785358749820,
+      "summary": {
+        "count": 10,
+        "ok": 10,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 15.15,
+        "p95": 916.19,
+        "p99": 916.19,
+        "max": 916.19,
+        "mean": 284.46,
+        "errorsByCode": {}
+      }
+    },
+    {
+      "label": "degraded (2 of 3 nodes)",
+      "from": 1785358749820,
+      "to": 1785358769838,
+      "summary": {
+        "count": 1110,
+        "ok": 1110,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 9.18,
+        "p95": 63.34,
+        "p99": 405.43,
+        "max": 1065.16,
+        "mean": 31.07,
+        "errorsByCode": {}
+      }
+    },
+    {
+      "label": "after recovery",
+      "from": 1785358769838,
+      "to": 1785358786014,
+      "summary": {
+        "count": 901,
+        "ok": 901,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 9.02,
+        "p95": 18.25,
+        "p99": 29.4,
+        "max": 324.04,
+        "mean": 10.91,
+        "errorsByCode": {}
+      }
+    }
+  ],
+  "timeline": [
+    {
+      "second": 0,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 32.78,
+      "codes": {}
+    },
+    {
+      "second": 1,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.19,
+      "codes": {}
+    },
+    {
+      "second": 2,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 21.43,
+      "codes": {}
+    },
+    {
+      "second": 3,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 17.42,
+      "codes": {}
+    },
+    {
+      "second": 4,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 18.75,
+      "codes": {}
+    },
+    {
+      "second": 5,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 31.11,
+      "codes": {}
+    },
+    {
+      "second": 6,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 23.39,
+      "codes": {}
+    },
+    {
+      "second": 7,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 23.6,
+      "codes": {}
+    },
+    {
+      "second": 8,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 23.12,
+      "codes": {}
+    },
+    {
+      "second": 9,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.47,
+      "codes": {}
+    },
+    {
+      "second": 10,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 16.57,
+      "codes": {}
+    },
+    {
+      "second": 11,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.2,
+      "codes": {}
+    },
+    {
+      "second": 12,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 19.08,
+      "codes": {}
+    },
+    {
+      "second": 13,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 17.33,
+      "codes": {}
+    },
+    {
+      "second": 14,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.63,
+      "codes": {}
+    },
+    {
+      "second": 15,
+      "total": 7,
+      "ok": 7,
+      "errors": 0,
+      "p99": 15.45,
+      "codes": {}
+    },
+    {
+      "second": 16,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 1065.16,
+      "codes": {}
+    },
+    {
+      "second": 17,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 63.4,
+      "codes": {}
+    },
+    {
+      "second": 18,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 491.61,
+      "codes": {}
+    },
+    {
+      "second": 19,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 63.34,
+      "codes": {}
+    },
+    {
+      "second": 20,
+      "total": 48,
+      "ok": 48,
+      "errors": 0,
+      "p99": 567.07,
+      "codes": {}
+    },
+    {
+      "second": 21,
+      "total": 50,
+      "ok": 50,
+      "errors": 0,
+      "p99": 408.19,
+      "codes": {}
+    },
+    {
+      "second": 22,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 405.43,
+      "codes": {}
+    },
+    {
+      "second": 23,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 69.88,
+      "codes": {}
+    },
+    {
+      "second": 24,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 215.28,
+      "codes": {}
+    },
+    {
+      "second": 25,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 105.46,
+      "codes": {}
+    },
+    {
+      "second": 26,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 65.86,
+      "codes": {}
+    },
+    {
+      "second": 27,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 63.58,
+      "codes": {}
+    },
+    {
+      "second": 28,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 61.22,
+      "codes": {}
+    },
+    {
+      "second": 29,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 56.21,
+      "codes": {}
+    },
+    {
+      "second": 30,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 61.42,
+      "codes": {}
+    },
+    {
+      "second": 31,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 63.05,
+      "codes": {}
+    },
+    {
+      "second": 32,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 62.17,
+      "codes": {}
+    },
+    {
+      "second": 33,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 61.59,
+      "codes": {}
+    },
+    {
+      "second": 34,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 62.18,
+      "codes": {}
+    },
+    {
+      "second": 35,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 70.16,
+      "codes": {}
+    },
+    {
+      "second": 36,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 68.7,
+      "codes": {}
+    },
+    {
+      "second": 37,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 324.04,
+      "codes": {}
+    },
+    {
+      "second": 38,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 17.62,
+      "codes": {}
+    },
+    {
+      "second": 39,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 15.53,
+      "codes": {}
+    },
+    {
+      "second": 40,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 21.75,
+      "codes": {}
+    },
+    {
+      "second": 41,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 17.76,
+      "codes": {}
+    },
+    {
+      "second": 42,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 17.58,
+      "codes": {}
+    },
+    {
+      "second": 43,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 22.18,
+      "codes": {}
+    },
+    {
+      "second": 44,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 20.57,
+      "codes": {}
+    },
+    {
+      "second": 45,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 34.37,
+      "codes": {}
+    },
+    {
+      "second": 46,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 23.22,
+      "codes": {}
+    },
+    {
+      "second": 47,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 17.69,
+      "codes": {}
+    },
+    {
+      "second": 48,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 21.1,
+      "codes": {}
+    },
+    {
+      "second": 49,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 18.32,
+      "codes": {}
+    },
+    {
+      "second": 50,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.73,
+      "codes": {}
+    },
+    {
+      "second": 51,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 20.31,
+      "codes": {}
+    },
+    {
+      "second": 52,
+      "total": 2,
+      "ok": 2,
+      "errors": 0,
+      "p99": 14.51,
+      "codes": {}
+    }
+  ],
+  "impact": {
+    "firstErrorSecond": null,
+    "lastErrorSecond": null,
+    "secondsWithErrors": 0
+  },
+  "measurements": {
+    "old_leader": "node-1",
+    "new_leader": "node-2",
+    "detection_ms": 981,
+    "election_ms": 106,
+    "total_recovery_ms": 1087,
+    "first_successful_write_ms": 14,
+    "first_successful_read_ms": 13,
+    "degraded_client_write_p99_ms": 537.23,
+    "degraded_server_write_p99_ms": 447.14,
+    "degraded_client_read_p99_ms": 62.49,
+    "degraded_server_read_p99_ms": 19.02,
+    "acknowledged_writes": 502,
+    "durability_checks": 1200,
+    "lost_writes": 0,
+    "monotonic_violations": 0,
+    "monotonic_violation_details": [],
+    "register_write_retries": 0,
+    "register_write_audit": {
+      "value": 467,
+      "version": 468,
+      "duplicates": 0
+    },
+    "leaders_by_term": [
+      {
+        "term": 14,
+        "leaders": [
+          "node-1"
+        ]
+      },
+      {
+        "term": 15,
+        "leaders": [
+          "node-2"
+        ]
+      }
+    ],
+    "cluster_samples": 487
+  },
+  "checks": [
+    {
+      "name": "failure detected within one election timeout",
+      "expected": "<= 1600 ms",
+      "actual": "981 ms",
+      "pass": true
+    },
+    {
+      "name": "new leader elected",
+      "expected": "< 10000 ms after the kill",
+      "actual": "1087 ms",
+      "pass": true
+    },
+    {
+      "name": "writes recovered",
+      "expected": "< 10000 ms after the kill",
+      "actual": "14 ms",
+      "pass": true
+    },
+    {
+      "name": "no acknowledged write lost",
+      "expected": "0 missing",
+      "actual": "0 missing of 1200 checks",
+      "pass": true
+    },
+    {
+      "name": "replicas identical after the restarted node rejoined",
+      "expected": "one digest across all 3 nodes",
+      "actual": "ac9cd72375ae916ac7b6c219f97448d9",
+      "pass": true
+    },
+    {
+      "name": "register never moved backwards (no lost update)",
+      "expected": "0 violations",
+      "actual": "0 violations",
+      "pass": true
+    },
+    {
+      "name": "no split brain",
+      "expected": "at most 1 leader per term",
+      "actual": "[]",
+      "pass": true
+    },
+    {
+      "name": "availability while running on 2 of 3 nodes",
+      "expected": ">= 99.9%",
+      "actual": "100%",
+      "pass": true
+    },
+    {
+      "name": "write p99 while running on 2 of 3 nodes (degraded-mode objective)",
+      "expected": "< 1500 ms",
+      "actual": "537.23 ms client-side, 447.14 ms service-side (steady-state SLO is 100 ms)",
+      "pass": true
+    },
+    {
+      "name": "availability restored after recovery",
+      "expected": ">= 99.9% (SLO)",
+      "actual": "100%",
+      "pass": true
+    }
+  ],
+  "verdict": "PASS",
+  "findings": [
+    "Detection took 981ms and the election itself 106ms, so the dominant cost of a leader failure is the randomised election timeout, not the vote.",
+    "Client-visible impact was confined to 0 one-second buckets; the load balancer retried the rest onto healthy nodes.",
+    "Running with two of three nodes preserves full read and write availability, at the cost of zero remaining fault tolerance."
+  ],
+  "evidence": [
+    "{\"ts\":\"2026-07-29T20:59:09.690Z\",\"level\":\"warn\",\"msg\":\"election timeout, starting campaign\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"term\":14,\"role\":\"follower\",\"last_leader\":\"node-1\",\"last_leader_contact_ms_ago\":888}",
+    "{\"ts\":\"2026-07-29T20:59:09.713Z\",\"level\":\"warn\",\"msg\":\"campaigning\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"term\":15,\"role\":\"candidate\",\"skip_pre_vote\":false}",
+    "{\"ts\":\"2026-07-29T20:59:09.737Z\",\"level\":\"warn\",\"msg\":\"became leader\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"term\":15,\"role\":\"leader\",\"last_log_index\":10572}"
+  ]
+}

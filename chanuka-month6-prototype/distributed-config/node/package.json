@@ -1,0 +1,14 @@
+{
+  "name": "distributed-config-node",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Raft-based distributed configuration node (container entrypoint)",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node src/index.ts"
+  },
+  "dependencies": {}
+}

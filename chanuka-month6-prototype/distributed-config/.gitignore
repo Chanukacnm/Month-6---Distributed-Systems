@@ -1,0 +1,16 @@
+node_modules/
+# package-lock.json IS committed: it pins the two dev-only dependencies
+# (typescript, @types/node) so `npm install` is reproducible. The service itself
+# has no runtime dependencies.
+
+# Raft data directories when running outside Docker
+data/
+node/data/
+
+# Chaos harness output. `chaos-results.json`, `chaos-summary.md`,
+# `experiment-*.json` and `failover-demo.json` ARE committed: they are the
+# evidence behind the reports. Only the raw run log is transient.
+results/chaos-run.log
+
+*.log
+.DS_Store

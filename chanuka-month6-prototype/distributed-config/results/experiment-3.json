@@ -1,0 +1,673 @@
+{
+  "id": "3",
+  "name": "Network partition isolating the leader (split-brain prevention)",
+  "hypothesis": "A leader cut off from both followers cannot commit, must stop claiming leadership (CheckQuorum) and must refuse linearizable reads; the majority elects a new leader; no two nodes ever lead the same term; the stale writes attempted on the minority side never appear after healing.",
+  "method": [
+    "Steady-state workload: 20 writes/s + 40 reads/s through the load balancer.",
+    "curl -XPOST http://localhost:8082/chaos/partition -d '{\"peers\":[\"node-1\",\"node-3\"],\"direction\":\"both\"}'",
+    "Symmetric fault injected from both sides, on the Raft port only, so the minority node stays client-reachable.",
+    "Probe the minority directly for a write, a linearizable read and a stale read.",
+    "POST /chaos/reset on every node to heal."
+  ],
+  "startedAt": "2026-07-29T20:59:48.117Z",
+  "durationSeconds": 55.3,
+  "phases": [
+    {
+      "label": "baseline",
+      "from": 1785358788138,
+      "to": 1785358803142,
+      "summary": {
+        "count": 848,
+        "ok": 848,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 8.83,
+        "p95": 18.88,
+        "p99": 26.86,
+        "max": 46.25,
+        "mean": 10.23,
+        "errorsByCode": {}
+      }
+    },
+    {
+      "label": "during partition",
+      "from": 1785358803142,
+      "to": 1785358827847,
+      "summary": {
+        "count": 1034,
+        "ok": 1023,
+        "errors": 11,
+        "errorRate": 0.010638297872340425,
+        "availability": 0.9893617021276596,
+        "p50": 6.59,
+        "p95": 20.53,
+        "p99": 1008.78,
+        "max": 1013.69,
+        "mean": 52.01,
+        "errorsByCode": {
+          "NO_QUORUM": 10,
+          "HTTP_504": 1
+        }
+      }
+    },
+    {
+      "label": "after healing",
+      "from": 1785358827847,
+      "to": 1785358843459,
+      "summary": {
+        "count": 870,
+        "ok": 870,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 8.88,
+        "p95": 17.87,
+        "p99": 24.32,
+        "max": 1009.41,
+        "mean": 11.25,
+        "errorsByCode": {}
+      }
+    }
+  ],
+  "timeline": [
+    {
+      "second": 0,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 46.25,
+      "codes": {}
+    },
+    {
+      "second": 1,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 23.56,
+      "codes": {}
+    },
+    {
+      "second": 2,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 19.96,
+      "codes": {}
+    },
+    {
+      "second": 3,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 19.38,
+      "codes": {}
+    },
+    {
+      "second": 4,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 26.42,
+      "codes": {}
+    },
+    {
+      "second": 5,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 36.75,
+      "codes": {}
+    },
+    {
+      "second": 6,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 18.68,
+      "codes": {}
+    },
+    {
+      "second": 7,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 17.06,
+      "codes": {}
+    },
+    {
+      "second": 8,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 20.56,
+      "codes": {}
+    },
+    {
+      "second": 9,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 17.86,
+      "codes": {}
+    },
+    {
+      "second": 10,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 22.48,
+      "codes": {}
+    },
+    {
+      "second": 11,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 31.26,
+      "codes": {}
+    },
+    {
+      "second": 12,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 34.52,
+      "codes": {}
+    },
+    {
+      "second": 13,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 20.88,
+      "codes": {}
+    },
+    {
+      "second": 14,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.93,
+      "codes": {}
+    },
+    {
+      "second": 15,
+      "total": 21,
+      "ok": 11,
+      "errors": 10,
+      "p99": 809.15,
+      "codes": {
+        "NO_QUORUM": 10
+      }
+    },
+    {
+      "second": 16,
+      "total": 47,
+      "ok": 47,
+      "errors": 0,
+      "p99": 1009.08,
+      "codes": {}
+    },
+    {
+      "second": 17,
+      "total": 50,
+      "ok": 49,
+      "errors": 1,
+      "p99": 1007.96,
+      "codes": {
+        "HTTP_504": 1
+      }
+    },
+    {
+      "second": 18,
+      "total": 43,
+      "ok": 43,
+      "errors": 0,
+      "p99": 1005.21,
+      "codes": {}
+    },
+    {
+      "second": 19,
+      "total": 46,
+      "ok": 46,
+      "errors": 0,
+      "p99": 1011.94,
+      "codes": {}
+    },
+    {
+      "second": 20,
+      "total": 49,
+      "ok": 49,
+      "errors": 0,
+      "p99": 1003.34,
+      "codes": {}
+    },
+    {
+      "second": 21,
+      "total": 38,
+      "ok": 38,
+      "errors": 0,
+      "p99": 1006.81,
+      "codes": {}
+    },
+    {
+      "second": 22,
+      "total": 46,
+      "ok": 46,
+      "errors": 0,
+      "p99": 1007.04,
+      "codes": {}
+    },
+    {
+      "second": 23,
+      "total": 43,
+      "ok": 43,
+      "errors": 0,
+      "p99": 1011.11,
+      "codes": {}
+    },
+    {
+      "second": 24,
+      "total": 43,
+      "ok": 43,
+      "errors": 0,
+      "p99": 1013.69,
+      "codes": {}
+    },
+    {
+      "second": 25,
+      "total": 36,
+      "ok": 36,
+      "errors": 0,
+      "p99": 1004.82,
+      "codes": {}
+    },
+    {
+      "second": 26,
+      "total": 44,
+      "ok": 44,
+      "errors": 0,
+      "p99": 1010.18,
+      "codes": {}
+    },
+    {
+      "second": 27,
+      "total": 42,
+      "ok": 42,
+      "errors": 0,
+      "p99": 1010.56,
+      "codes": {}
+    },
+    {
+      "second": 28,
+      "total": 45,
+      "ok": 45,
+      "errors": 0,
+      "p99": 1009.23,
+      "codes": {}
+    },
+    {
+      "second": 29,
+      "total": 44,
+      "ok": 44,
+      "errors": 0,
+      "p99": 1008.6,
+      "codes": {}
+    },
+    {
+      "second": 30,
+      "total": 48,
+      "ok": 48,
+      "errors": 0,
+      "p99": 1006.21,
+      "codes": {}
+    },
+    {
+      "second": 31,
+      "total": 39,
+      "ok": 39,
+      "errors": 0,
+      "p99": 1008.78,
+      "codes": {}
+    },
+    {
+      "second": 32,
+      "total": 38,
+      "ok": 38,
+      "errors": 0,
+      "p99": 1010.29,
+      "codes": {}
+    },
+    {
+      "second": 33,
+      "total": 41,
+      "ok": 41,
+      "errors": 0,
+      "p99": 1008.7,
+      "codes": {}
+    },
+    {
+      "second": 34,
+      "total": 41,
+      "ok": 41,
+      "errors": 0,
+      "p99": 1008.04,
+      "codes": {}
+    },
+    {
+      "second": 35,
+      "total": 41,
+      "ok": 41,
+      "errors": 0,
+      "p99": 1004.48,
+      "codes": {}
+    },
+    {
+      "second": 36,
+      "total": 41,
+      "ok": 41,
+      "errors": 0,
+      "p99": 1004.84,
+      "codes": {}
+    },
+    {
+      "second": 37,
+      "total": 42,
+      "ok": 42,
+      "errors": 0,
+      "p99": 1010.34,
+      "codes": {}
+    },
+    {
+      "second": 38,
+      "total": 40,
+      "ok": 40,
+      "errors": 0,
+      "p99": 1009.65,
+      "codes": {}
+    },
+    {
+      "second": 39,
+      "total": 40,
+      "ok": 40,
+      "errors": 0,
+      "p99": 1005.46,
+      "codes": {}
+    },
+    {
+      "second": 40,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 1009.41,
+      "codes": {}
+    },
+    {
+      "second": 41,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 27.17,
+      "codes": {}
+    },
+    {
+      "second": 42,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 18.9,
+      "codes": {}
+    },
+    {
+      "second": 43,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 19.27,
+      "codes": {}
+    },
+    {
+      "second": 44,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 19.68,
+      "codes": {}
+    },
+    {
+      "second": 45,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 17.97,
+      "codes": {}
+    },
+    {
+      "second": 46,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 19.76,
+      "codes": {}
+    },
+    {
+      "second": 47,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 14.03,
+      "codes": {}
+    },
+    {
+      "second": 48,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 19.11,
+      "codes": {}
+    },
+    {
+      "second": 49,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.28,
+      "codes": {}
+    },
+    {
+      "second": 50,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 22.92,
+      "codes": {}
+    },
+    {
+      "second": 51,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 48.75,
+      "codes": {}
+    },
+    {
+      "second": 52,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 17.03,
+      "codes": {}
+    },
+    {
+      "second": 53,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 19.32,
+      "codes": {}
+    },
+    {
+      "second": 54,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.64,
+      "codes": {}
+    },
+    {
+      "second": 55,
+      "total": 12,
+      "ok": 12,
+      "errors": 0,
+      "p99": 33.78,
+      "codes": {}
+    }
+  ],
+  "impact": {
+    "firstErrorSecond": 15,
+    "lastErrorSecond": 17,
+    "secondsWithErrors": 2
+  },
+  "measurements": {
+    "old_leader": "node-2",
+    "new_leader": "node-3",
+    "stepdown_ms": 1652,
+    "new_leader_ms": 5,
+    "reconvergence_ms": 444,
+    "minority_write_status": 503,
+    "minority_write_code": "NO_LEADER",
+    "minority_linearizable_read_status": 503,
+    "minority_stale_read_value": "141",
+    "leaders_by_term": [
+      {
+        "term": 15,
+        "leaders": [
+          "node-2"
+        ]
+      },
+      {
+        "term": 16,
+        "leaders": [
+          "node-3"
+        ]
+      }
+    ],
+    "during_partition_availability": 0.98936,
+    "lost_writes": 0,
+    "monotonic_violations": 2,
+    "monotonic_violation_details": [
+      {
+        "at": 1785358806300,
+        "observed": 142,
+        "previousMax": 152,
+        "previousMaxCompletedAt": 1785358806191,
+        "servedBy": "node-3"
+      },
+      {
+        "at": 1785358806300,
+        "observed": 142,
+        "previousMax": 152,
+        "previousMaxCompletedAt": 1785358806191,
+        "servedBy": "node-1"
+      }
+    ],
+    "register_write_retries": 0,
+    "register_write_audit": {
+      "value": 406,
+      "version": 409,
+      "duplicates": 2
+    }
+  },
+  "checks": [
+    {
+      "name": "isolated leader stepped down",
+      "expected": "<= 3000 ms (CheckQuorum)",
+      "actual": "1652 ms",
+      "pass": true
+    },
+    {
+      "name": "majority elected a new leader",
+      "expected": "< 10000 ms",
+      "actual": "5 ms",
+      "pass": true
+    },
+    {
+      "name": "no split brain",
+      "expected": "at most 1 leader per term",
+      "actual": "[]",
+      "pass": true
+    },
+    {
+      "name": "write on the minority side refused",
+      "expected": "5xx / 421, not 200",
+      "actual": "HTTP 503 (NO_LEADER)",
+      "pass": true
+    },
+    {
+      "name": "linearizable read on the minority side refused",
+      "expected": "5xx / 421, not 200",
+      "actual": "HTTP 503 (NO_LEADER)",
+      "pass": true
+    },
+    {
+      "name": "stale read on the minority side served and labelled",
+      "expected": "200 with consistency=stale",
+      "actual": "HTTP 200 consistency=stale",
+      "pass": true
+    },
+    {
+      "name": "majority side accepted writes",
+      "expected": "200",
+      "actual": "HTTP 200",
+      "pass": true
+    },
+    {
+      "name": "minority write absent after healing",
+      "expected": "404",
+      "actual": "HTTP 404",
+      "pass": true
+    },
+    {
+      "name": "majority write present on the rejoined node",
+      "expected": "200",
+      "actual": "HTTP 200",
+      "pass": true
+    },
+    {
+      "name": "old leader rejoined and caught up",
+      "expected": "lag back to 0 entries",
+      "actual": "444 ms after healing",
+      "pass": true
+    },
+    {
+      "name": "replicas identical after the workload stopped",
+      "expected": "one digest across all 3 nodes",
+      "actual": "d9be6ea1fe571d026353a242c0340f87",
+      "pass": true
+    },
+    {
+      "name": "no acknowledged write lost",
+      "expected": "0 missing",
+      "actual": "0 missing of 1200 checks",
+      "pass": true
+    },
+    {
+      "name": "no stale read observed by the linearizable readers",
+      "expected": "0 violations",
+      "actual": "2 violations",
+      "pass": false
+    }
+  ],
+  "verdict": "FAIL",
+  "findings": [
+    "The isolated leader gave up leadership after 1652ms because CheckQuorum could not reach a majority; without that mechanism it would have kept answering linearizable reads from a state the majority had already moved past.",
+    "A client pinned to the minority is not silently lied to: writes and linearizable reads fail loudly, and only an explicitly requested stale read succeeds (value 141).",
+    "Uncommitted minority writes were discarded on healing (404 for the attempted key), which is Raft's log-truncation rule doing its job."
+  ],
+  "evidence": [
+    "{\"ts\":\"2026-07-29T21:00:04.760Z\",\"level\":\"error\",\"msg\":\"lost contact with quorum, stepping down\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"term\":15,\"role\":\"leader\",\"reachable\":1,\"quorum\":2}",
+    "{\"ts\":\"2026-07-29T21:00:04.761Z\",\"level\":\"info\",\"msg\":\"became follower\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"term\":15,\"role\":\"follower\",\"reason\":\"check quorum failed\",\"leader\":null}",
+    "{\"ts\":\"2026-07-29T21:00:28.184Z\",\"level\":\"info\",\"msg\":\"became follower\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"term\":16,\"role\":\"follower\",\"reason\":\"higher term in AppendEntries\",\"leader\":\"node-3\"}"
+  ]
+}

@@ -1,0 +1,35 @@
+# Normalise line endings in the repository to LF.
+#
+# This matters more than usual here: config.yaml, nginx.conf, the Dockerfile and
+# the Kubernetes manifests are all consumed inside Linux containers. A checkout
+# on Windows with core.autocrlf=true would otherwise commit or deliver CRLF into
+# files that Linux tooling reads literally.
+* text=auto eol=lf
+
+# Explicit for the files that end up in a container or are parsed line-by-line.
+*.ts        text eol=lf
+*.js        text eol=lf
+*.json      text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.md        text eol=lf
+*.conf      text eol=lf
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+.dockerignore text eol=lf
+.gitignore  text eol=lf
+
+# Binary — never touch these.
+*.zip       binary
+*.png       binary
+*.jpg       binary
+*.gif       binary
+*.pdf       binary
+
+# Generated chaos evidence: keep it in the repo (it is the proof behind the
+# reports) but keep it out of diffs, which are noise.
+results/*.json  -diff linguist-generated=true
+results/*.md    -diff linguist-generated=true
+
+# The zip is a packaged copy of the prototype directory, not source.
+*.zip           -diff linguist-generated=true

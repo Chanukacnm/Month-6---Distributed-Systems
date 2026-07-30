@@ -1,0 +1,83 @@
+# ---------------------------------------------------------------------------
+# distributed-config node configuration
+#
+# Every value can be overridden by an environment variable using the
+# ${VAR:-default} syntax below, which keeps a single config.yaml usable for
+# all three cluster members in docker-compose.
+# ---------------------------------------------------------------------------
+
+node:
+  # Stable, unique identity of this member. Used as the Raft node id.
+  id: ${NODE_ID:-node-1}
+  # Address other members use to reach this node's Raft (peer) port.
+  advertise: ${NODE_ADVERTISE:-node-1:9080}
+
+cluster:
+  # Comma separated <id>=<host:peerPort> list of ALL members, including self.
+  # A 3-member cluster tolerates 1 failure (quorum = 2).
+  peers: ${CLUSTER_PEERS:-node-1=node-1:9080,node-2=node-2:9080,node-3=node-3:9080}
+  # Client API addresses, used when forwarding a write to the leader. Leave
+  # empty to derive them as <peer host>:<server.apiPort>, which is correct when
+  # every member publishes the same client port (the docker-compose case) but
+  # NOT when several members share a host on different ports.
+  apiPeers: ${CLUSTER_API_PEERS:-}
+
+server:
+  # Public REST API (clients / load balancer).
+  apiPort: ${API_PORT:-8080}
+  # Internal Raft RPC port. Kept separate from the client port so that a
+  # network fault can be injected on the consensus path only.
+  peerPort: ${PEER_PORT:-9080}
+  # Sockets are closed after this idle period.
+  keepAliveTimeoutMs: ${KEEP_ALIVE_TIMEOUT_MS:-5000}
+  # Client requests that cannot be answered within this budget fail fast
+  # instead of piling up (bulkhead against cascading failure).
+  requestTimeoutMs: ${REQUEST_TIMEOUT_MS:-3000}
+  # Maximum number of client requests in flight before shedding load with 503.
+  maxConcurrentRequests: ${MAX_CONCURRENT_REQUESTS:-256}
+
+raft:
+  # Leader -> follower heartbeat cadence.
+  heartbeatIntervalMs: ${HEARTBEAT_INTERVAL_MS:-150}
+  # Randomised election timeout window. Failure detection time is bounded by
+  # electionTimeoutMaxMs; election itself costs ~1 RTT.
+  electionTimeoutMinMs: ${ELECTION_TIMEOUT_MIN_MS:-800}
+  electionTimeoutMaxMs: ${ELECTION_TIMEOUT_MAX_MS:-1600}
+  # Per-RPC deadline. Must be well below electionTimeoutMinMs.
+  rpcTimeoutMs: ${RPC_TIMEOUT_MS:-400}
+  # A peer with no successful contact for this long is reported unhealthy.
+  failureDetectorTimeoutMs: ${FAILURE_DETECTOR_TIMEOUT_MS:-1000}
+  # CheckQuorum: a leader that cannot reach a quorum within this window steps
+  # down voluntarily. This is what prevents a partitioned leader from serving
+  # linearizable reads from a minority.
+  checkQuorumTimeoutMs: ${CHECK_QUORUM_TIMEOUT_MS:-1600}
+  # PreVote (Raft thesis 9.6) avoids term inflation and needless elections
+  # caused by a rejoining or partitioned member.
+  preVote: ${PRE_VOTE:-true}
+  # Max entries shipped in a single AppendEntries.
+  maxEntriesPerAppend: ${MAX_ENTRIES_PER_APPEND:-256}
+  # Compact the log into a snapshot once it exceeds this many applied entries.
+  snapshotThresholdEntries: ${SNAPSHOT_THRESHOLD_ENTRIES:-1000}
+  # fsync every log append. false trades durability for throughput.
+  fsync: ${RAFT_FSYNC:-true}
+
+storage:
+  dataDir: ${DATA_DIR:-/data}
+
+resilience:
+  circuitBreaker:
+    enabled: ${BREAKER_ENABLED:-true}
+    # Consecutive peer RPC failures before the breaker opens.
+    failureThreshold: ${BREAKER_FAILURE_THRESHOLD:-5}
+    # How long the breaker stays open before allowing a probe.
+    openMs: ${BREAKER_OPEN_MS:-1000}
+    # Successful probes required to close the breaker again.
+    halfOpenSuccesses: ${BREAKER_HALF_OPEN_SUCCESSES:-2}
+
+chaos:
+  # Enables /chaos/* fault-injection endpoints. MUST be false in production.
+  enabled: ${CHAOS_ENABLED:-true}
+
+observability:
+  logLevel: ${LOG_LEVEL:-info}
+  metricsEnabled: ${METRICS_ENABLED:-true}

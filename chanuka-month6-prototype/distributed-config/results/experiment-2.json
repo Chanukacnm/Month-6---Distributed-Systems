@@ -1,0 +1,707 @@
+{
+  "id": "2",
+  "name": "Network partition (follower isolated from the cluster network)",
+  "hypothesis": "Removing one follower from the network leaves a quorum of 2 of 3, so the cluster stays 100% available with no leader change; the isolated node falls behind and re-syncs automatically when reconnected.",
+  "method": [
+    "Steady-state workload: 20 writes/s + 40 reads/s through the load balancer.",
+    "docker network disconnect config-net distributed-config-node-1",
+    "docker network connect --alias node-1 config-net distributed-config-node-1"
+  ],
+  "startedAt": "2026-07-29T20:42:11.559Z",
+  "durationSeconds": 67.6,
+  "phases": [
+    {
+      "label": "baseline",
+      "from": 1785357731585,
+      "to": 1785357746587,
+      "summary": {
+        "count": 847,
+        "ok": 847,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 8.8,
+        "p95": 27.56,
+        "p99": 51.82,
+        "max": 98.02,
+        "mean": 11.74,
+        "errorsByCode": {}
+      }
+    },
+    {
+      "label": "during partition",
+      "from": 1785357746587,
+      "to": 1785357769935,
+      "summary": {
+        "count": 1269,
+        "ok": 1269,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 10.84,
+        "p95": 78.85,
+        "p99": 225.18,
+        "max": 1073.3,
+        "mean": 32.34,
+        "errorsByCode": {}
+      }
+    },
+    {
+      "label": "after reconnect",
+      "from": 1785357769935,
+      "to": 1785357799169,
+      "summary": {
+        "count": 1664,
+        "ok": 1664,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 7.21,
+        "p95": 22.48,
+        "p99": 44.76,
+        "max": 295.46,
+        "mean": 10.1,
+        "errorsByCode": {}
+      }
+    }
+  ],
+  "timeline": [
+    {
+      "second": 0,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 37.5,
+      "codes": {}
+    },
+    {
+      "second": 1,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 25.52,
+      "codes": {}
+    },
+    {
+      "second": 2,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 51.82,
+      "codes": {}
+    },
+    {
+      "second": 3,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 24.74,
+      "codes": {}
+    },
+    {
+      "second": 4,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 27.56,
+      "codes": {}
+    },
+    {
+      "second": 5,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 16.61,
+      "codes": {}
+    },
+    {
+      "second": 6,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 44.48,
+      "codes": {}
+    },
+    {
+      "second": 7,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 98.02,
+      "codes": {}
+    },
+    {
+      "second": 8,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 49.8,
+      "codes": {}
+    },
+    {
+      "second": 9,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 94.14,
+      "codes": {}
+    },
+    {
+      "second": 10,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 56.88,
+      "codes": {}
+    },
+    {
+      "second": 11,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 15.84,
+      "codes": {}
+    },
+    {
+      "second": 12,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 19.86,
+      "codes": {}
+    },
+    {
+      "second": 13,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 15.56,
+      "codes": {}
+    },
+    {
+      "second": 14,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 51.39,
+      "codes": {}
+    },
+    {
+      "second": 15,
+      "total": 43,
+      "ok": 43,
+      "errors": 0,
+      "p99": 44.9,
+      "codes": {}
+    },
+    {
+      "second": 16,
+      "total": 44,
+      "ok": 44,
+      "errors": 0,
+      "p99": 1073.3,
+      "codes": {}
+    },
+    {
+      "second": 17,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 160.16,
+      "codes": {}
+    },
+    {
+      "second": 18,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 60.32,
+      "codes": {}
+    },
+    {
+      "second": 19,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 219.54,
+      "codes": {}
+    },
+    {
+      "second": 20,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 73.99,
+      "codes": {}
+    },
+    {
+      "second": 21,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 78.37,
+      "codes": {}
+    },
+    {
+      "second": 22,
+      "total": 52,
+      "ok": 52,
+      "errors": 0,
+      "p99": 297.59,
+      "codes": {}
+    },
+    {
+      "second": 23,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 89.97,
+      "codes": {}
+    },
+    {
+      "second": 24,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 100.14,
+      "codes": {}
+    },
+    {
+      "second": 25,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 232.62,
+      "codes": {}
+    },
+    {
+      "second": 26,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 123.12,
+      "codes": {}
+    },
+    {
+      "second": 27,
+      "total": 52,
+      "ok": 52,
+      "errors": 0,
+      "p99": 356.68,
+      "codes": {}
+    },
+    {
+      "second": 28,
+      "total": 51,
+      "ok": 51,
+      "errors": 0,
+      "p99": 185.41,
+      "codes": {}
+    },
+    {
+      "second": 29,
+      "total": 52,
+      "ok": 52,
+      "errors": 0,
+      "p99": 315.94,
+      "codes": {}
+    },
+    {
+      "second": 30,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 82.79,
+      "codes": {}
+    },
+    {
+      "second": 31,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 109.1,
+      "codes": {}
+    },
+    {
+      "second": 32,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 64.04,
+      "codes": {}
+    },
+    {
+      "second": 33,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 103.46,
+      "codes": {}
+    },
+    {
+      "second": 34,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 63.21,
+      "codes": {}
+    },
+    {
+      "second": 35,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 58.95,
+      "codes": {}
+    },
+    {
+      "second": 36,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 69.14,
+      "codes": {}
+    },
+    {
+      "second": 37,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 62.98,
+      "codes": {}
+    },
+    {
+      "second": 38,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 61.79,
+      "codes": {}
+    },
+    {
+      "second": 39,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 19.49,
+      "codes": {}
+    },
+    {
+      "second": 40,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 44.76,
+      "codes": {}
+    },
+    {
+      "second": 41,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 18.33,
+      "codes": {}
+    },
+    {
+      "second": 42,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 14.69,
+      "codes": {}
+    },
+    {
+      "second": 43,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 21.24,
+      "codes": {}
+    },
+    {
+      "second": 44,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 20.48,
+      "codes": {}
+    },
+    {
+      "second": 45,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 17.75,
+      "codes": {}
+    },
+    {
+      "second": 46,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 54.37,
+      "codes": {}
+    },
+    {
+      "second": 47,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 70.74,
+      "codes": {}
+    },
+    {
+      "second": 48,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 40.59,
+      "codes": {}
+    },
+    {
+      "second": 49,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 22.21,
+      "codes": {}
+    },
+    {
+      "second": 50,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 38.63,
+      "codes": {}
+    },
+    {
+      "second": 51,
+      "total": 45,
+      "ok": 45,
+      "errors": 0,
+      "p99": 153.01,
+      "codes": {}
+    },
+    {
+      "second": 52,
+      "total": 62,
+      "ok": 62,
+      "errors": 0,
+      "p99": 295.46,
+      "codes": {}
+    },
+    {
+      "second": 53,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 23.36,
+      "codes": {}
+    },
+    {
+      "second": 54,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 27.84,
+      "codes": {}
+    },
+    {
+      "second": 55,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 23.24,
+      "codes": {}
+    },
+    {
+      "second": 56,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 39.67,
+      "codes": {}
+    },
+    {
+      "second": 57,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 38.94,
+      "codes": {}
+    },
+    {
+      "second": 58,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 25.31,
+      "codes": {}
+    },
+    {
+      "second": 59,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 21.55,
+      "codes": {}
+    },
+    {
+      "second": 60,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 15.98,
+      "codes": {}
+    },
+    {
+      "second": 61,
+      "total": 54,
+      "ok": 54,
+      "errors": 0,
+      "p99": 44.47,
+      "codes": {}
+    },
+    {
+      "second": 62,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 26.03,
+      "codes": {}
+    },
+    {
+      "second": 63,
+      "total": 59,
+      "ok": 59,
+      "errors": 0,
+      "p99": 11.24,
+      "codes": {}
+    },
+    {
+      "second": 64,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 15.86,
+      "codes": {}
+    },
+    {
+      "second": 65,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 18.41,
+      "codes": {}
+    },
+    {
+      "second": 66,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 33.36,
+      "codes": {}
+    },
+    {
+      "second": 67,
+      "total": 24,
+      "ok": 24,
+      "errors": 0,
+      "p99": 36.69,
+      "codes": {}
+    }
+  ],
+  "impact": {
+    "firstErrorSecond": null,
+    "lastErrorSecond": null,
+    "secondsWithErrors": 0
+  },
+  "measurements": {
+    "leader": "node-3",
+    "isolated_node": "node-1",
+    "replication_lag_entries_during_partition": 358,
+    "circuit_breaker_state_during_partition": "half-open",
+    "during_client_write_p99_ms": 315.94,
+    "during_server_write_p99_ms": 247.45,
+    "during_client_read_p99_ms": 77.98,
+    "during_server_read_p99_ms": 21.3,
+    "reconvergence_ms": 7,
+    "acknowledged_writes": 658,
+    "lost_writes": 0,
+    "monotonic_violations": 0,
+    "leaders_by_term": [
+      {
+        "term": 2,
+        "leaders": [
+          "node-3"
+        ]
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "availability maintained during partition",
+      "expected": ">= 99.9%",
+      "actual": "100%",
+      "pass": true
+    },
+    {
+      "name": "no leader change",
+      "expected": "leader unchanged",
+      "actual": "unchanged",
+      "pass": true
+    },
+    {
+      "name": "write p99 during partition (degraded-mode objective)",
+      "expected": "< 1500 ms",
+      "actual": "225.18 ms client-side, 247.45 ms service-side",
+      "pass": true
+    },
+    {
+      "name": "isolated peer detected as unreachable",
+      "expected": "circuit breaker open or half-open",
+      "actual": "half-open",
+      "pass": true
+    },
+    {
+      "name": "reconnected node caught up",
+      "expected": "lag back to 0 entries",
+      "actual": "7 ms after reconnect",
+      "pass": true
+    },
+    {
+      "name": "replicas identical after the workload stopped",
+      "expected": "one digest across all 3 nodes",
+      "actual": "8bf93f59feb43e9e6d27dc324e3f3b04",
+      "pass": true
+    },
+    {
+      "name": "no acknowledged write lost",
+      "expected": "0 missing",
+      "actual": "0 missing of 1200 checks",
+      "pass": true
+    },
+    {
+      "name": "no stale read observed",
+      "expected": "0 violations",
+      "actual": "0 violations",
+      "pass": true
+    }
+  ],
+  "verdict": "PASS",
+  "findings": [
+    "The load balancer keeps routing to the two reachable nodes, so a single-follower partition is invisible to clients (100% availability measured).",
+    "The isolated follower fell 358 entries behind and caught up 7ms after reconnecting, without operator action.",
+    "The circuit breaker to the isolated peer opened, which is what stops the leader spending an RPC deadline per heartbeat on an unreachable node."
+  ],
+  "evidence": [
+    "{\"ts\":\"2026-07-29T20:42:27.412Z\",\"level\":\"warn\",\"msg\":\"circuit breaker opened\",\"service\":\"distributed-config\",\"node_id\":\"node-3\",\"peer\":\"node-1\",\"from\":\"closed\"}",
+    "{\"ts\":\"2026-07-29T20:42:28.450Z\",\"level\":\"info\",\"msg\":\"circuit breaker state change\",\"service\":\"distributed-config\",\"node_id\":\"node-3\",\"peer\":\"node-1\",\"from\":\"open\",\"to\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T20:42:28.852Z\",\"level\":\"warn\",\"msg\":\"circuit breaker opened\",\"service\":\"distributed-config\",\"node_id\":\"node-3\",\"peer\":\"node-1\",\"from\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T20:42:29.862Z\",\"level\":\"info\",\"msg\":\"circuit breaker state change\",\"service\":\"distributed-config\",\"node_id\":\"node-3\",\"peer\":\"node-1\",\"from\":\"open\",\"to\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T20:42:30.264Z\",\"level\":\"warn\",\"msg\":\"circuit breaker opened\",\"service\":\"distributed-config\",\"node_id\":\"node-3\",\"peer\":\"node-1\",\"from\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T20:42:31.274Z\",\"level\":\"info\",\"msg\":\"circuit breaker state change\",\"service\":\"distributed-config\",\"node_id\":\"node-3\",\"peer\":\"node-1\",\"from\":\"open\",\"to\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T20:42:31.677Z\",\"level\":\"warn\",\"msg\":\"circuit breaker opened\",\"service\":\"distributed-config\",\"node_id\":\"node-3\",\"peer\":\"node-1\",\"from\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T20:42:32.691Z\",\"level\":\"info\",\"msg\":\"circuit breaker state change\",\"service\":\"distributed-config\",\"node_id\":\"node-3\",\"peer\":\"node-1\",\"from\":\"open\",\"to\":\"half-open\"}"
+  ]
+}

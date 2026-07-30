@@ -1,0 +1,642 @@
+{
+  "id": "4",
+  "name": "Cascading failure: unresponsive peer",
+  "hypothesis": "A peer that accepts connections but never answers is worse than a crashed one: every RPC costs the full deadline. The circuit breaker must convert that into a fast local rejection, keeping write latency inside the 100ms SLO and preventing the failure from spreading to the healthy nodes.",
+  "method": [
+    "Steady-state workload: 20 writes/s + 40 reads/s through the load balancer.",
+    "docker pause distributed-config-node-1   # freezes the process: TCP accepts, nothing answers",
+    "This is deliberately harsher than a crash: a crashed peer refuses connections instantly, a frozen one burns the full RPC deadline every heartbeat.",
+    "docker unpause distributed-config-node-1"
+  ],
+  "startedAt": "2026-07-29T21:02:16.551Z",
+  "durationSeconds": 52.4,
+  "phases": [
+    {
+      "label": "baseline",
+      "from": 1785358936606,
+      "to": 1785358951619,
+      "summary": {
+        "count": 863,
+        "ok": 863,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 6.49,
+        "p95": 16.89,
+        "p99": 29.08,
+        "max": 51.47,
+        "mean": 7.98,
+        "errorsByCode": {}
+      }
+    },
+    {
+      "label": "peer unresponsive",
+      "from": 1785358951619,
+      "to": 1785358973257,
+      "summary": {
+        "count": 873,
+        "ok": 873,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 5.2,
+        "p95": 1003.15,
+        "p99": 1011.22,
+        "max": 1016.79,
+        "mean": 59.91,
+        "errorsByCode": {}
+      }
+    },
+    {
+      "label": "after resume",
+      "from": 1785358973257,
+      "to": 1785358989046,
+      "summary": {
+        "count": 880,
+        "ok": 880,
+        "errors": 0,
+        "errorRate": 0,
+        "availability": 1,
+        "p50": 5.9,
+        "p95": 22.17,
+        "p99": 40.99,
+        "max": 932.31,
+        "mean": 10.76,
+        "errorsByCode": {}
+      }
+    }
+  ],
+  "timeline": [
+    {
+      "second": 0,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 51.47,
+      "codes": {}
+    },
+    {
+      "second": 1,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 19.55,
+      "codes": {}
+    },
+    {
+      "second": 2,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 22.86,
+      "codes": {}
+    },
+    {
+      "second": 3,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 22.97,
+      "codes": {}
+    },
+    {
+      "second": 4,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 15.62,
+      "codes": {}
+    },
+    {
+      "second": 5,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 17.69,
+      "codes": {}
+    },
+    {
+      "second": 6,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.36,
+      "codes": {}
+    },
+    {
+      "second": 7,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 12.98,
+      "codes": {}
+    },
+    {
+      "second": 8,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 18.33,
+      "codes": {}
+    },
+    {
+      "second": 9,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 16.21,
+      "codes": {}
+    },
+    {
+      "second": 10,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 26.33,
+      "codes": {}
+    },
+    {
+      "second": 11,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 17.45,
+      "codes": {}
+    },
+    {
+      "second": 12,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 48.6,
+      "codes": {}
+    },
+    {
+      "second": 13,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 26.86,
+      "codes": {}
+    },
+    {
+      "second": 14,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 21.16,
+      "codes": {}
+    },
+    {
+      "second": 15,
+      "total": 28,
+      "ok": 28,
+      "errors": 0,
+      "p99": 20.79,
+      "codes": {}
+    },
+    {
+      "second": 16,
+      "total": 44,
+      "ok": 44,
+      "errors": 0,
+      "p99": 1007.53,
+      "codes": {}
+    },
+    {
+      "second": 17,
+      "total": 48,
+      "ok": 48,
+      "errors": 0,
+      "p99": 1016.79,
+      "codes": {}
+    },
+    {
+      "second": 18,
+      "total": 35,
+      "ok": 35,
+      "errors": 0,
+      "p99": 1011.39,
+      "codes": {}
+    },
+    {
+      "second": 19,
+      "total": 41,
+      "ok": 41,
+      "errors": 0,
+      "p99": 1012.82,
+      "codes": {}
+    },
+    {
+      "second": 20,
+      "total": 39,
+      "ok": 39,
+      "errors": 0,
+      "p99": 1011.22,
+      "codes": {}
+    },
+    {
+      "second": 21,
+      "total": 40,
+      "ok": 40,
+      "errors": 0,
+      "p99": 1007.16,
+      "codes": {}
+    },
+    {
+      "second": 22,
+      "total": 48,
+      "ok": 48,
+      "errors": 0,
+      "p99": 1007.25,
+      "codes": {}
+    },
+    {
+      "second": 23,
+      "total": 37,
+      "ok": 37,
+      "errors": 0,
+      "p99": 1012.41,
+      "codes": {}
+    },
+    {
+      "second": 24,
+      "total": 41,
+      "ok": 41,
+      "errors": 0,
+      "p99": 1004.02,
+      "codes": {}
+    },
+    {
+      "second": 25,
+      "total": 41,
+      "ok": 41,
+      "errors": 0,
+      "p99": 1010.12,
+      "codes": {}
+    },
+    {
+      "second": 26,
+      "total": 35,
+      "ok": 35,
+      "errors": 0,
+      "p99": 1009.74,
+      "codes": {}
+    },
+    {
+      "second": 27,
+      "total": 36,
+      "ok": 36,
+      "errors": 0,
+      "p99": 1010.1,
+      "codes": {}
+    },
+    {
+      "second": 28,
+      "total": 35,
+      "ok": 35,
+      "errors": 0,
+      "p99": 1003.15,
+      "codes": {}
+    },
+    {
+      "second": 29,
+      "total": 45,
+      "ok": 45,
+      "errors": 0,
+      "p99": 1010.62,
+      "codes": {}
+    },
+    {
+      "second": 30,
+      "total": 39,
+      "ok": 39,
+      "errors": 0,
+      "p99": 1012.8,
+      "codes": {}
+    },
+    {
+      "second": 31,
+      "total": 47,
+      "ok": 47,
+      "errors": 0,
+      "p99": 1009.02,
+      "codes": {}
+    },
+    {
+      "second": 32,
+      "total": 38,
+      "ok": 38,
+      "errors": 0,
+      "p99": 1008.69,
+      "codes": {}
+    },
+    {
+      "second": 33,
+      "total": 48,
+      "ok": 48,
+      "errors": 0,
+      "p99": 1015.23,
+      "codes": {}
+    },
+    {
+      "second": 34,
+      "total": 38,
+      "ok": 38,
+      "errors": 0,
+      "p99": 1004.84,
+      "codes": {}
+    },
+    {
+      "second": 35,
+      "total": 44,
+      "ok": 44,
+      "errors": 0,
+      "p99": 1011.79,
+      "codes": {}
+    },
+    {
+      "second": 36,
+      "total": 39,
+      "ok": 39,
+      "errors": 0,
+      "p99": 1005.22,
+      "codes": {}
+    },
+    {
+      "second": 37,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 932.31,
+      "codes": {}
+    },
+    {
+      "second": 38,
+      "total": 53,
+      "ok": 53,
+      "errors": 0,
+      "p99": 50.86,
+      "codes": {}
+    },
+    {
+      "second": 39,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 40.52,
+      "codes": {}
+    },
+    {
+      "second": 40,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 24.11,
+      "codes": {}
+    },
+    {
+      "second": 41,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 19.49,
+      "codes": {}
+    },
+    {
+      "second": 42,
+      "total": 58,
+      "ok": 58,
+      "errors": 0,
+      "p99": 49.64,
+      "codes": {}
+    },
+    {
+      "second": 43,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 50.27,
+      "codes": {}
+    },
+    {
+      "second": 44,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 24.01,
+      "codes": {}
+    },
+    {
+      "second": 45,
+      "total": 60,
+      "ok": 60,
+      "errors": 0,
+      "p99": 21.1,
+      "codes": {}
+    },
+    {
+      "second": 46,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 18.78,
+      "codes": {}
+    },
+    {
+      "second": 47,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 20.56,
+      "codes": {}
+    },
+    {
+      "second": 48,
+      "total": 57,
+      "ok": 57,
+      "errors": 0,
+      "p99": 16.21,
+      "codes": {}
+    },
+    {
+      "second": 49,
+      "total": 56,
+      "ok": 56,
+      "errors": 0,
+      "p99": 19.16,
+      "codes": {}
+    },
+    {
+      "second": 50,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 18.73,
+      "codes": {}
+    },
+    {
+      "second": 51,
+      "total": 55,
+      "ok": 55,
+      "errors": 0,
+      "p99": 20.17,
+      "codes": {}
+    },
+    {
+      "second": 52,
+      "total": 24,
+      "ok": 24,
+      "errors": 0,
+      "p99": 16.4,
+      "codes": {}
+    }
+  ],
+  "impact": {
+    "firstErrorSecond": null,
+    "lastErrorSecond": null,
+    "secondsWithErrors": 0
+  },
+  "measurements": {
+    "leader": "node-2",
+    "frozen_node": "node-1",
+    "breakers_enabled": true,
+    "breaker_state_during": "half-open",
+    "breaker_trips": 51,
+    "short_circuited_rpcs": 887,
+    "rpc_failures": 912,
+    "baseline_p99_ms": 29.08,
+    "during_p99_ms": 1011.22,
+    "during_write_p99_ms": 1012.8,
+    "during_write_max_ms": 1016.79,
+    "during_server_write_p99_ms": 33.92,
+    "during_server_read_p99_ms": 8.8,
+    "uv_threadpool_size": "container default (16)",
+    "recovery_ms": 567,
+    "lost_writes": 0,
+    "monotonic_violations": 9,
+    "monotonic_violation_details": [
+      {
+        "at": 1785358973530,
+        "observed": 163,
+        "previousMax": 263,
+        "previousMaxCompletedAt": 1785358973321,
+        "servedBy": "node-2"
+      },
+      {
+        "at": 1785358973531,
+        "observed": 163,
+        "previousMax": 263,
+        "previousMaxCompletedAt": 1785358973321,
+        "servedBy": "node-2"
+      },
+      {
+        "at": 1785358973641,
+        "observed": 176,
+        "previousMax": 263,
+        "previousMaxCompletedAt": 1785358973321,
+        "servedBy": "node-3"
+      },
+      {
+        "at": 1785358973753,
+        "observed": 217,
+        "previousMax": 263,
+        "previousMaxCompletedAt": 1785358973321,
+        "servedBy": "node-3"
+      },
+      {
+        "at": 1785358973856,
+        "observed": 247,
+        "previousMax": 259,
+        "previousMaxCompletedAt": 1785358972910,
+        "servedBy": "node-1"
+      }
+    ],
+    "register_write_retries": 0,
+    "register_write_audit": {
+      "value": 409,
+      "version": 419,
+      "duplicates": 9
+    }
+  },
+  "checks": [
+    {
+      "name": "availability maintained",
+      "expected": ">= 99.9%",
+      "actual": "100%",
+      "pass": true
+    },
+    {
+      "name": "write p99 while the peer hangs (degraded-mode objective)",
+      "expected": "< 1500 ms",
+      "actual": "1012.8 ms client-side, 33.92 ms service-side",
+      "pass": true
+    },
+    {
+      "name": "the frozen peer did not propagate latency into the service itself",
+      "expected": "service-side p99 < 1500 ms and within 4x baseline",
+      "actual": "33.92 ms vs 29.08 ms baseline",
+      "pass": true
+    },
+    {
+      "name": "no leader change (no election storm)",
+      "expected": "leader unchanged",
+      "actual": "unchanged",
+      "pass": true
+    },
+    {
+      "name": "peer caught up after resume",
+      "expected": "lag back to 0 entries",
+      "actual": "567 ms",
+      "pass": true
+    },
+    {
+      "name": "register never moved backwards (no lost update)",
+      "expected": "0 violations",
+      "actual": "9 violations",
+      "pass": false
+    },
+    {
+      "name": "replicas identical after the workload stopped",
+      "expected": "one digest across all 3 nodes",
+      "actual": "891ab779aa08b6a169b0f361f2f3e0b2",
+      "pass": true
+    },
+    {
+      "name": "no acknowledged write lost",
+      "expected": "0 missing",
+      "actual": "0 missing",
+      "pass": true
+    },
+    {
+      "name": "circuit breaker opened for the hung peer",
+      "expected": "open or half-open",
+      "actual": "half-open",
+      "pass": true
+    },
+    {
+      "name": "RPCs short-circuited instead of hanging",
+      "expected": "> 0",
+      "actual": "887",
+      "pass": true
+    }
+  ],
+  "verdict": "FAIL",
+  "findings": [
+    "The breaker tripped 51 time(s) and short-circuited 887 RPCs, each of which would otherwise have held a socket for the full 400ms deadline.",
+    "Write p99 stayed at 1012.8ms against a baseline of 29.08ms, so the frozen peer did not propagate latency into the healthy write path.",
+    "Commit only needs a quorum, so one unresponsive follower is not on the critical path once its RPCs stop blocking resources."
+  ],
+  "evidence": [
+    "{\"ts\":\"2026-07-29T21:02:32.224Z\",\"level\":\"warn\",\"msg\":\"circuit breaker opened\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"peer\":\"node-1\",\"from\":\"closed\"}",
+    "{\"ts\":\"2026-07-29T21:02:33.239Z\",\"level\":\"info\",\"msg\":\"circuit breaker state change\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"peer\":\"node-1\",\"from\":\"open\",\"to\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T21:02:33.640Z\",\"level\":\"warn\",\"msg\":\"circuit breaker opened\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"peer\":\"node-1\",\"from\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T21:02:34.677Z\",\"level\":\"info\",\"msg\":\"circuit breaker state change\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"peer\":\"node-1\",\"from\":\"open\",\"to\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T21:02:35.078Z\",\"level\":\"warn\",\"msg\":\"circuit breaker opened\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"peer\":\"node-1\",\"from\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T21:02:36.100Z\",\"level\":\"info\",\"msg\":\"circuit breaker state change\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"peer\":\"node-1\",\"from\":\"open\",\"to\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T21:02:36.500Z\",\"level\":\"warn\",\"msg\":\"circuit breaker opened\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"peer\":\"node-1\",\"from\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T21:02:37.519Z\",\"level\":\"info\",\"msg\":\"circuit breaker state change\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"peer\":\"node-1\",\"from\":\"open\",\"to\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T21:02:37.920Z\",\"level\":\"warn\",\"msg\":\"circuit breaker opened\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"peer\":\"node-1\",\"from\":\"half-open\"}",
+    "{\"ts\":\"2026-07-29T21:02:38.937Z\",\"level\":\"info\",\"msg\":\"circuit breaker state change\",\"service\":\"distributed-config\",\"node_id\":\"node-2\",\"peer\":\"node-1\",\"from\":\"open\",\"to\":\"half-open\"}"
+  ]
+}

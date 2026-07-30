@@ -1,0 +1,212 @@
+# Alert rules for the distributed-config cluster.
+#
+# Every rule here has a matching entry in the SRE runbook
+# (chanuka-month6-runbook.md); the `runbook` annotation names the section.
+# Severities: P1 = page immediately, P2 = page during business hours,
+# P3 = ticket.
+
+groups:
+  - name: distributed-config.availability
+    rules:
+      - alert: NodeDown
+        # `up` is written by Prometheus itself, so this fires even when the
+        # process is too broken to serve /metrics.
+        expr: up{job="distributed-config"} == 0
+        for: 15s
+        labels:
+          severity: P2
+          service: distributed-config
+        annotations:
+          summary: 'Node {{ $labels.instance }} is not scrapeable'
+          description: 'Quorum is 2 of 3. One node down is survivable; two is a full outage.'
+          runbook: 'Issue 4: Node Down'
+
+      - alert: QuorumLost
+        expr: min(raft_quorum_available{job="distributed-config"}) == 0 and count(up{job="distributed-config"} == 1) > 0
+        for: 10s
+        labels:
+          severity: P1
+          service: distributed-config
+        annotations:
+          summary: 'Cluster has lost quorum - all writes are failing'
+          description: 'Fewer than 2 of 3 members are reachable. Writes and linearizable reads return 503.'
+          runbook: 'Issue 5: Quorum Loss'
+
+      - alert: NoLeaderElected
+        expr: max(raft_is_leader{job="distributed-config"}) == 0
+        for: 15s
+        labels:
+          severity: P1
+          service: distributed-config
+        annotations:
+          summary: 'No leader in the cluster'
+          description: 'Writes are unavailable. Expected recovery is under 10s; 15s means the election is not converging.'
+          runbook: 'Issue 1: Leader Not Elected'
+
+      - alert: MultipleLeaders
+        # Safety-net alert. Raft guarantees one leader per term, so this can only
+        # fire transiently during a term change; sustained firing means a bug.
+        expr: sum(raft_is_leader{job="distributed-config"}) > 1
+        for: 10s
+        labels:
+          severity: P1
+          service: distributed-config
+        annotations:
+          summary: 'More than one node claims leadership'
+          description: 'Sustained multiple leaders indicates a consensus safety violation.'
+          runbook: 'Issue 3: Split Brain'
+
+  - name: distributed-config.consensus
+    rules:
+      - alert: LeaderFlapping
+        expr: sum(increase(raft_leader_changes_total{job="distributed-config"}[1h])) > 5
+        for: 5m
+        labels:
+          severity: P1
+          service: distributed-config
+        annotations:
+          summary: 'Leadership changed more than 5 times in the last hour'
+          description: 'Sustained elections mean no stable write path. Check network latency, clock skew and CPU saturation.'
+          runbook: 'Issue 1: Leader Not Elected'
+
+      - alert: ElectionStorm
+        expr: sum(rate(raft_leader_elections_total{job="distributed-config"}[5m])) * 60 > 6
+        for: 2m
+        labels:
+          severity: P2
+          service: distributed-config
+        annotations:
+          summary: 'More than 6 election attempts per minute'
+          runbook: 'Issue 1: Leader Not Elected'
+
+      - alert: ReplicationLagEntriesHigh
+        expr: max(raft_replication_lag_entries{job="distributed-config"}) > 100
+        for: 1m
+        labels:
+          severity: P2
+          service: distributed-config
+        annotations:
+          summary: 'Follower {{ $labels.peer }} is more than 100 entries behind'
+          description: 'A lagging follower cannot be promoted safely and weakens durability.'
+          runbook: 'Issue 2: Replication Lag'
+
+      - alert: ReplicationLagSecondsHigh
+        expr: max(raft_replication_lag_seconds{job="distributed-config"}) > 0.5
+        for: 1m
+        labels:
+          severity: P2
+          service: distributed-config
+        annotations:
+          summary: 'No successful contact with {{ $labels.peer }} for more than 500ms'
+          runbook: 'Issue 2: Replication Lag'
+
+      - alert: CommitStalled
+        # The commit index must advance whenever there is write traffic. Flat
+        # commit index plus non-zero proposals means writes are stuck.
+        expr: |
+          rate(config_proposals_total{job="distributed-config",result="committed"}[5m]) == 0
+          and rate(config_requests_total{job="distributed-config",method="PUT"}[5m]) > 0
+        for: 2m
+        labels:
+          severity: P1
+          service: distributed-config
+        annotations:
+          summary: 'Writes are arriving but nothing is committing'
+          runbook: 'Issue 5: Quorum Loss'
+
+  - name: distributed-config.slo
+    rules:
+      # --- SLI recording rules -------------------------------------------------
+      - record: config:availability:ratio_rate5m
+        expr: |
+          sum(rate(config_requests_total{job="distributed-config",status!~"5.."}[5m]))
+          / sum(rate(config_requests_total{job="distributed-config"}[5m]))
+
+      - record: config:write_latency:p99_5m
+        expr: |
+          histogram_quantile(0.99,
+            sum by (le) (rate(config_request_duration_seconds_bucket{job="distributed-config",method="PUT"}[5m])))
+
+      - record: config:read_latency:p99_5m
+        expr: |
+          histogram_quantile(0.99,
+            sum by (le) (rate(config_request_duration_seconds_bucket{job="distributed-config",method="GET",route="/config/*key"}[5m])))
+
+      # --- SLO burn alerts -----------------------------------------------------
+      - alert: ErrorRateHigh
+        expr: config:availability:ratio_rate5m < 0.99
+        for: 2m
+        labels:
+          severity: P1
+          service: distributed-config
+        annotations:
+          summary: 'Availability SLI below 99% over 5m (SLO is 99.9%)'
+          description: 'Burning the 43.2 min/30d error budget more than 10x faster than sustainable.'
+          runbook: 'Issue 6: Elevated Error Rate'
+
+      - alert: WriteLatencyP99High
+        expr: config:write_latency:p99_5m > 0.1
+        for: 5m
+        labels:
+          severity: P2
+          service: distributed-config
+        annotations:
+          summary: 'Write p99 above the 100ms SLO'
+          description: 'A write costs one fsync plus one replication round trip; check disk and network first.'
+          runbook: 'Issue 7: Latency Regression'
+
+      - alert: ReadLatencyP99High
+        expr: config:read_latency:p99_5m > 0.05
+        for: 5m
+        labels:
+          severity: P2
+          service: distributed-config
+        annotations:
+          summary: 'Read p99 above the 50ms SLO'
+          description: 'Linearizable reads cost a ReadIndex heartbeat round trip.'
+          runbook: 'Issue 7: Latency Regression'
+
+  - name: distributed-config.resources
+    rules:
+      - alert: CircuitBreakerOpen
+        expr: max(circuit_breaker_state{job="distributed-config"}) == 2
+        for: 30s
+        labels:
+          severity: P3
+          service: distributed-config
+        annotations:
+          summary: 'Circuit breaker from {{ $labels.instance }} to {{ $labels.peer }} is open'
+          description: 'Expected while a peer is down: it stops the healthy node wasting sockets on a dead peer.'
+          runbook: 'Issue 4: Node Down'
+
+      - alert: NodeDegraded
+        expr: max(node_degraded_mode{job="distributed-config"}) >= 1
+        for: 1m
+        labels:
+          severity: P2
+          service: distributed-config
+        annotations:
+          summary: 'Node {{ $labels.instance }} has entered graceful degradation'
+          description: 'The node is shedding writes to protect its vote. Investigate heap growth.'
+          runbook: 'Issue 8: Memory Pressure'
+
+      - alert: LoadShedding
+        expr: sum(rate(config_requests_shed_total{job="distributed-config"}[5m])) > 0
+        for: 1m
+        labels:
+          severity: P2
+          service: distributed-config
+        annotations:
+          summary: 'Requests are being shed by the concurrency bulkhead'
+          runbook: 'Issue 6: Elevated Error Rate'
+
+      - alert: LogGrowthUnbounded
+        expr: max(raft_log_last_index{job="distributed-config"} - raft_snapshot_last_index{job="distributed-config"}) > 10000
+        for: 10m
+        labels:
+          severity: P3
+          service: distributed-config
+        annotations:
+          summary: 'Raft log has more than 10000 uncompacted entries'
+          description: 'Snapshotting may be failing; recovery time grows linearly with log length.'
+          runbook: 'Issue 9: Snapshot Failure'

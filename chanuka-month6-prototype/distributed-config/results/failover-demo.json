@@ -1,0 +1,256 @@
+{
+  "generatedAt": "2026-07-29T21:01:48.677Z",
+  "scenarios": [
+    {
+      "name": "Scenario A - planned failover via POST /admin/stepdown",
+      "method": [
+        "Steady-state workload: 20 writes/s + 40 linearizable reads/s through the load balancer.",
+        "curl -XPOST http://localhost:8083/admin/stepdown",
+        "Cluster roles sampled every 50ms to timestamp the handover."
+      ],
+      "measurements": {
+        "previous_leader": "node-3",
+        "transfer_target": "node-1",
+        "new_leader": "node-1",
+        "api_call_ms": 37,
+        "handover_observed_ms": null,
+        "first_write_after_handover_ms": 12,
+        "client_error_seconds": 1,
+        "client_errors_total": 1,
+        "leaders_by_term": [
+          {
+            "term": 16,
+            "leaders": [
+              "node-3"
+            ]
+          },
+          {
+            "term": 17,
+            "leaders": [
+              "node-1"
+            ]
+          }
+        ],
+        "lost_writes": 0,
+        "final_digest": "8701809c64d828f0bf0972f4ad81f16b"
+      },
+      "phases": [
+        {
+          "label": "before stepdown",
+          "count": 678,
+          "errors": 0,
+          "availability": 1,
+          "p50": 8.39,
+          "p95": 24.3,
+          "p99": 50.18,
+          "max": 63.16
+        },
+        {
+          "label": "after stepdown",
+          "count": 677,
+          "errors": 1,
+          "availability": 0.99852,
+          "p50": 7.93,
+          "p95": 26.1,
+          "p99": 103.23,
+          "max": 272.45
+        }
+      ],
+      "checks": [
+        {
+          "name": "API call succeeded",
+          "expected": "200",
+          "actual": "HTTP 200",
+          "pass": true
+        },
+        {
+          "name": "leadership moved to the nominated target",
+          "expected": "node-1",
+          "actual": "node-1",
+          "pass": true
+        },
+        {
+          "name": "handover completed within one election timeout",
+          "expected": "< 800 ms (electionTimeoutMin)",
+          "actual": "37 ms (API call duration)",
+          "pass": true
+        },
+        {
+          "name": "handover also visible in the 50ms role sampler",
+          "expected": "observed, or completed between samples",
+          "actual": "completed inside the API call",
+          "pass": true
+        },
+        {
+          "name": "zero client errors across the handover",
+          "expected": "0 errors",
+          "actual": "1 errors after the stepdown",
+          "pass": false
+        },
+        {
+          "name": "writes continued without interruption",
+          "expected": "a write succeeded after the stepdown",
+          "actual": "first at +12 ms",
+          "pass": true
+        },
+        {
+          "name": "no acknowledged write lost",
+          "expected": "0 missing",
+          "actual": "0 of 714",
+          "pass": true
+        },
+        {
+          "name": "no stale read observed",
+          "expected": "0 violations",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "no split brain",
+          "expected": "<= 1 leader per term",
+          "actual": "[]",
+          "pass": true
+        },
+        {
+          "name": "replicas identical afterwards",
+          "expected": "one digest",
+          "actual": "8701809c64d828f0bf0972f4ad81f16b",
+          "pass": true
+        }
+      ],
+      "verdict": "FAIL"
+    },
+    {
+      "name": "Scenario B - graceful container stop (rolling deploy)",
+      "method": [
+        "Steady-state workload: 20 writes/s + 40 linearizable reads/s through the load balancer.",
+        "docker stop distributed-config-node-1   # SIGTERM -> graceful shutdown hook",
+        "docker start distributed-config-node-1  # observe rejoin as follower"
+      ],
+      "measurements": {
+        "previous_leader": "node-1",
+        "new_leader": "node-2",
+        "docker_stop_ms": 470,
+        "handover_observed_ms": 153,
+        "first_write_after_handover_ms": 0,
+        "rejoined_role": "follower",
+        "catch_up_ms": 577,
+        "leaders_by_term": [
+          {
+            "term": 17,
+            "leaders": [
+              "node-1"
+            ]
+          },
+          {
+            "term": 18,
+            "leaders": [
+              "node-2"
+            ]
+          }
+        ],
+        "lost_writes": 0,
+        "final_digest": "07ccccb45de95602d0aa3702818401cf"
+      },
+      "phases": [
+        {
+          "label": "before stop",
+          "count": 678,
+          "errors": 0,
+          "availability": 1,
+          "p50": 7.08,
+          "p95": 17.27,
+          "p99": 40.57,
+          "max": 87.53
+        },
+        {
+          "label": "leader stopping / handover",
+          "count": 170,
+          "errors": 0,
+          "availability": 1,
+          "p50": 9.12,
+          "p95": 60.48,
+          "p99": 90.42,
+          "max": 110.45
+        },
+        {
+          "label": "running on 2 of 3",
+          "count": 313,
+          "errors": 0,
+          "availability": 1,
+          "p50": 8.71,
+          "p95": 60.23,
+          "p99": 65.63,
+          "max": 68.54
+        },
+        {
+          "label": "after rejoin",
+          "count": 753,
+          "errors": 0,
+          "availability": 1,
+          "p50": 6.8,
+          "p95": 18.99,
+          "p99": 55.25,
+          "max": 530.05
+        }
+      ],
+      "checks": [
+        {
+          "name": "leadership moved faster than an unplanned failover",
+          "expected": "< 1500 ms",
+          "actual": "153 ms",
+          "pass": true
+        },
+        {
+          "name": "writes resumed promptly",
+          "expected": "< 1000 ms",
+          "actual": "0 ms",
+          "pass": true
+        },
+        {
+          "name": "client impact bounded during the handover",
+          "expected": "<= 5 errors",
+          "actual": "0 errors in the 3s after SIGTERM",
+          "pass": true
+        },
+        {
+          "name": "restarted node rejoined as a follower",
+          "expected": "follower",
+          "actual": "follower",
+          "pass": true
+        },
+        {
+          "name": "restarted node caught up",
+          "expected": "< 60000 ms",
+          "actual": "577 ms",
+          "pass": true
+        },
+        {
+          "name": "no acknowledged write lost",
+          "expected": "0 missing",
+          "actual": "0 of 900",
+          "pass": true
+        },
+        {
+          "name": "no stale read observed",
+          "expected": "0 violations",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "no split brain",
+          "expected": "<= 1 leader per term",
+          "actual": "[]",
+          "pass": true
+        },
+        {
+          "name": "replicas identical afterwards",
+          "expected": "one digest",
+          "actual": "07ccccb45de95602d0aa3702818401cf",
+          "pass": true
+        }
+      ],
+      "verdict": "PASS"
+    }
+  ]
+}

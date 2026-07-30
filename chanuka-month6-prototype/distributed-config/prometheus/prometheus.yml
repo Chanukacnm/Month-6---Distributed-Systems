@@ -1,0 +1,37 @@
+# Prometheus configuration for the distributed-config cluster.
+#
+# 5s scrape interval: a failover is expected to complete in under 10s, so a
+# slower interval would alias the event away entirely.
+
+global:
+  scrape_interval: 5s
+  scrape_timeout: 3s
+  evaluation_interval: 5s
+  external_labels:
+    cluster: distributed-config
+    environment: local
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: distributed-config
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - node-1:8080
+          - node-2:8080
+          - node-3:8080
+        labels:
+          service: distributed-config
+    relabel_configs:
+      # Use the container hostname as the instance label so dashboards and
+      # alerts line up with `docker compose` service names.
+      - source_labels: [__address__]
+        regex: '([^:]+):.*'
+        target_label: instance
+        replacement: '$1'
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']

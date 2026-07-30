@@ -1,0 +1,25 @@
+{
+  "name": "distributed-config",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Raft-based distributed configuration management service: 3-node cluster, chaos harness and SRE tooling",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node node/src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "node --test --test-reporter=spec \"tests/unit/*.test.ts\"",
+    "test:integration": "node --test --test-reporter=spec --test-concurrency=1 --test-timeout=180000 \"tests/integration/*.test.ts\"",
+    "verify": "npm run typecheck && npm test",
+    "load": "node scripts/load.ts",
+    "chaos": "node scripts/chaos.ts",
+    "verify-data": "node scripts/verify-data.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}
